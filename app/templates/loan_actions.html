@@ -1,0 +1,71 @@
+{% if p.due %}
+{% if p.terms.minimum_days %}
+<p class="alert alert-warning"><strong>Even if you repay the loan before completing one week, a minimum of seven days' interest is payable.</strong></p>
+{% if p.terms.sandbox_reset %}<p>Test policy reset · Original terms retained in audit history.</p>{% endif %}
+{% else %}<p>Original loan terms · No seven-day minimum applies to this agreement.</p>{% endif %}
+<div class="tiles">
+{% if p.principal and p.terms.minimum_days %}
+<article><small>Actual elapsed days</small><strong>{{p.elapsed}}</strong></article>
+<article><small>Chargeable interest days on early principal</small><strong>{{p.chargeable}}</strong></article>
+<article><small>{{'Minimum interest for full payment' if p.elapsed < 7 else 'Full payment interest'}}</small><strong>{{money(p.payoff_interest)}}</strong></article>
+{% endif %}
+{% for label,value in [('Original principal',p.amount),('Principal outstanding',p.principal),('Accrued interest outstanding',p.interest),('Total repaid',p.repaid),('Total payable today',p.principal+p.payoff_interest)] %}
+<article><small>{{label}}</small><strong>{{money(value)}}</strong></article>
+{% endfor %}
+</div>
+<p>Principal maturity date · {{p.due}} · {{'Overdue' if p.overdue else 'Open' if p.principal+p.interest else 'Closed'}}</p>
+{% if p.schedule %}
+<div class="tiles">
+<article><small>Previous unpaid interest</small><strong>{{money(p.schedule.previous)}}</strong></article>
+<article><small>Current interest</small><strong>{{money(p.schedule.current)}}</strong></article>
+<article><small>Next interest due date</small><strong>{{p.schedule.next_due or '—'}}</strong></article>
+</div>
+{% else %}<p>Original agreement · existing interest and allocation terms apply.</p>{% endif %}
+{% if loan_admin and p.proof %}<a href="/api/v1/sandbox/loans/{{p.proof}}/proof" target="_blank" rel="noopener">View private transfer proof</a>{% endif %}
+{% if lending and p.borrower==user.id and p.principal+p.interest %}
+{% if p.pending %}<p>Repayment awaiting bank verification. Do not pay again.</p>
+{% elif receiver and receiver.live %}
+{% from 'payment_fields.html' import evidence with context %}
+<details class="panel"><summary>Repay Loan</summary>
+<form class="edit" data-loan="{{p.id}}" data-receiver="{{receiver.id}}" action="/api/v1/sandbox/upi/{% if lab %}loans/{% endif %}submit" method="post">
+<p>Disbursed {{p.disbursed}} · IST</p>
+<label>Repayment date (IST)<input type="date" required name="day" min="{{day}}" value="{{day}}" data-today="{{day}}"></label>
+<div aria-live="polite" data-quote>Elapsed days {{p.elapsed}} · Chargeable interest days on principal repaid {{p.chargeable}} · Full payment interest {{money(p.payoff_interest)}} · Total payable {{money(p.principal+p.payoff_interest)}}</div>
+{% if p.terms.minimum_days %}<small>Only principal repaid early incurs the extra days. Interest-only payments cover actual accrual. Future dates are for estimates only.</small>{% endif %}
+{% if p.schedule %}
+<fieldset data-repayment data-principal="{{p.principal}}" data-interest="{{p.interest}}" data-factor="{{p.quote.factor}}" data-divisor="{{p.quote.divisor}}" data-remainder="{{p.quote.remainder}}">
+<legend>Choose a payment</legend>
+<label><input required type="radio" name="mode" value="interest"> Pay Interest Only</label>
+<label hidden data-interest-label>Interest to pay (₹) · oldest first<input name="interestPaid" type="number" min="0.01" step="0.01" inputmode="decimal" disabled></label>
+<label><input required type="radio" name="mode" value="full"> Full Payment</label>
+<label><input required type="radio" name="mode" value="custom"> Customized Payment</label>
+<small>Customized payments cover all outstanding interest plus the principal you choose.</small>
+<label hidden data-portion-label>Principal to repay (₹)<input name="portion" type="number" min="0.01" step="0.01" inputmode="decimal" disabled></label>
+<p aria-live="polite" data-breakdown>Choose a payment to calculate the split.</p>
+</fieldset>
+{% else %}
+<p>Repay ₹0.01 to {{money(p.principal+p.interest)}} today. The due date is a deadline. Same-day repayment costs no interest. There is no early repayment penalty.</p>
+{% endif %}
+<p>Use synthetic evidence only. Do not pay. A bank credit must be independently verified.</p>
+{{evidence(p.principal+p.payoff_interest,true)}}
+</form></details>
+{% else %}<p>Repayment QR unavailable until TeamPay has an authorized receiver.</p>{% endif %}
+{% endif %}
+<h4>Repayment history</h4>
+{% for j in p.repayments if j.details.cash_ref %}<p>Simulated cash receipt TF-{{j.id}} · {{money(j.amount)}} · {{j.details.cash_ref}}</p>{% endfor %}
+{% for j in p.repayments %}<p>TF-{{j.id}} · {{j.business_date}} · {% if j.parent %}Reversal of TF-{{j.parent}}{% else %}{{j.details.mode|default('Repayment')|title}} · Principal {{money(j.details.principal)}} · Interest {{money(j.details.interest)}}{% endif %}</p>{% else %}<p>No verified repayments yet.</p>{% endfor %}
+{% elif lending and loan_admin and p.decision=='approve' and p.borrower!=user.id %}
+<details class="panel"><summary>Record manual bank disbursement</summary>
+<p>Record only a simulated transfer. Do not transfer real money.</p>
+<form class="edit" data-transfer action="/api/v1/sandbox/loans/disburse" method="post">
+<label>Member number<input readonly name="member" value="{{p.borrower}}"></label>
+<label>Loan ID<input readonly name="target" value="{{p.id}}"></label>
+<p>Approved amount · {{money(p.amount)}}</p><input type="hidden" name="amount" value="{{p.amount}}">
+<label>Transfer date<input required type="date" name="day" max="{{day}}" min="{{p.approved_on}}"></label>
+<label>Method<select required name="method"><option value="">Select</option>{% for method in ['NEFT','IMPS','RTGS','UPI','Bank transfer'] %}<option>{{method}}</option>{% endfor %}</select></label>
+<label>Transaction reference<input required name="ref" pattern="[A-Z0-9][A-Z0-9-]{2,63}"></label>
+<label>Optional proof · PNG or JPEG up to 5 MB<input type="file" accept="image/png,image/jpeg"></label>
+<label><input type="checkbox" name="checked" value="confirmed" required> I verified the simulated debit to the approved member.</label>
+<button type="submit">Record disbursement</button>
+</form></details>
+{% endif %}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-dark {% if user %}data-member="{{user.id}}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf }}">
+<title>{{ {'home':'Welcome','forgot':'Recover access','pending':'Pending approval','verify':'Verify email','login':'Sign in','register':'Register','reset':'Reset password','renew':'Session','member':'Member home','admin':'Administration'}[page] }} · TeamFund</title>
+<script src="/static/appearance.js"></script>
+<link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/static/team.css">
+<link rel="stylesheet" href="/static/divine.css">
+<script defer src="/static/team.js"></script>
+</head>
+<body class="public" data-screen="{{page}}">
+{% from "appearance.html" import themes,lotus,art,icon %}
+{% macro button(action, label, variant='') -%}
+<form class="action" method="post" action="/api/v1/{{action}}">
+<button class="btn {{variant}}" type="submit">{{label}}</button></form>
+{%- endmacro %}
+{% macro field(name,label,type='text',autocomplete='off',optional=false,placeholder='') %}
+<div class="field">
+<label for="{{name}}" class="form-label">{{label}}{% if optional %} <small>optional</small>{% endif %}</label>
+<div class="entry"><input class="form-control" id="{{name}}" name="{{name}}" type="{{type}}" autocomplete="{{autocomplete}}"
+{% if not optional %}required{% endif %} placeholder="{{placeholder}}"
+{% if type=='password' %}maxlength="128" {% if page!='login' %}minlength="12"{% endif %}{% elif name=='age' %}min="1" max="130"{% elif name=='address' %}maxlength="500"{% else %}maxlength="191"{% endif %}>
+{% if type=='password' %}<button class="reveal" type="button" aria-controls="{{name}}" aria-label="Show {{label|lower}}">Show</button>{% endif %}</div>
+</div>
+{% endmacro %}
+<header><div class="wrap d-flex align-items-center justify-content-between">
+<a class="brand" href="/">{{lotus()}} TeamFund</a>
+{{themes()}}<nav aria-label="Account">{% if page=='login' %}<a href="/register">Create account</a>
+{% else %}<a href="/login">Sign in <span aria-hidden="true">↗</span></a>{% endif %}</nav></div></header>
+<main class="wrap">
+<div id="notice" role="alert" tabindex="-1" hidden></div>
+{% if page=='home' %}
+<section class="hero">
+<div><p class="eyebrow"><i></i> Team membership</p><h1>Your fund.<br><em>In good<br class="wide"> company.</em></h1>
+<p class="intro">One private space for your team fund. Verify your email and join your team with an administrator’s approval.</p>
+<div class="d-flex gap-3 flex-wrap align-items-center"><a class="btn" href="/register">Create account <span aria-hidden="true">→</span></a><a class="btn outline" href="/login">Sign in</a></div></div>
+{{art()}}
+</section>
+{% else %}
+{% set titles={'login':'Welcome back','register':'Join TeamFund','verify':'Check your inbox','pending':'Awaiting approval','forgot':'Recover access','reset':'Choose a new password','renew':'Resume your session'} %}
+{% set descriptions={'login':'Sign in with your approved account.','register':'Start with your contact details. Only provide optional information if your team needs it.','verify':'Enter the six-digit code sent to your registered email. It expires in 5 minutes.','pending':'Your email is verified. Once an administrator approves your request, you can sign in.','forgot':'Enter your registered email to request a reset code.','reset':'Use the latest reset code within 15 minutes.','renew':'Continue securely or sign in with another account.'} %}
+<div class="access">{{art()}}
+<section class="auth {% if page=='register' %}large{% endif %}">
+<p class="eyebrow"><i></i> {{'Account recovery' if page in ['forgot','reset'] else 'Member access'}}</p>
+<h1>{{titles[page]}}</h1><p>{{descriptions[page]}}</p>
+{% if page=='pending' %}<a class="btn w-100" href="/login">Return to sign in</a>
+{% elif page=='renew' %}{{button('auth/refresh','Continue')}}<a href="/login">Sign in again</a>
+{% else %}
+<form method="post" action="/api/v1/auth/{{page}}">
+{% if page=='register' %}<div class="pair">{{field('first','First name','text','given-name')}}{{field('last','Last name','text','family-name')}}</div>{% endif %}
+{% if page in ['login','forgot','register'] %}{{field('email','Email address','email','email',false,'you@example.com')}}{% endif %}
+{% if page=='register' %}<div class="pair">{{field('mobile','Mobile number','tel','tel',false,'+91 or 10 digits')}}{{field('age','Age','number','off',true)}}</div>
+{{field('address','Address','text','street-address',true)}}{% endif %}
+{% if page=='verify' %}
+{% if mail_failed %}<p role="alert">Delivery failed. Check the mail configuration and request another code after the cooldown.</p>{% endif %}
+<label for="email">Registered email</label>
+<input class="form-control mb-3" id="email" name="email" type="email" value="{{email}}" maxlength="191" autocomplete="email" required>
+<label for="token">Six-digit verification code</label>
+<input id="token" name="token" class="form-control text-center fs-3" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required aria-describedby="expires">
+<p id="expires" role="timer" data-seconds="{{seconds}}" data-failed="{{mail_failed|int}}"></p>
+{% elif page=='reset' %}{{field('token','One-time code','text','one-time-code')}}{% endif %}
+{% if page=='login' %}{{field('password','Password','password','current-password')}}<div class="text-end mb-3"><a href="/forgot">Forgot password?</a></div>{% endif %}
+{% if page in ['register','reset'] %}<div class="{{'pair' if page=='register'}}">{{field('password','Password','password','new-password',false,'At least 12 characters')}}{{field('confirm_password','Confirm password','password','new-password')}}</div>{% endif %}
+<button class="btn w-100" type="submit">{{{'login':'Sign in','forgot':'Request reset code','register':'Create account','verify':'Verify email','reset':'Reset password'}[page]}} →</button>
+</form>
+{% if page=='verify' %}<form id="resend" method="post" action="/api/v1/auth/resend"><button type="submit" class="btn outline w-100 mt-3">Resend code</button></form>
+{% elif page=='login' %}<p class="below">New to TeamFund? <a href="/register">Create account</a> · <a href="/verify">Verify email</a></p>
+{% else %}<p class="below"><a href="/login">Back to sign in</a></p>{% endif %}
+{% endif %}
+</section></div>
+{% endif %}
+<noscript>Enable JavaScript to submit secure forms.</noscript>
+</main>
+<footer class="wrap"><span>TeamFund</span><span>{{'Release preparation · Financial actions disabled' if request.app.state.production else 'Local development · Synthetic data only'}}</span></footer>
+</body></html>

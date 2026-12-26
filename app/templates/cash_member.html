@@ -1,0 +1,16 @@
+<section><h2>Cash Payment</h2>
+<p>Report cash already handed to an administrator. A receipt is issued after verification.</p>
+{% for kind,options in cash_options.items() %}{% if options %}
+<details><summary>{{'Advance contributions' if kind=='advance' else 'Monthly contributions'}}</summary>
+<form class="edit" data-cash data-claim method="post" action="/api/v1/sandbox/cash-submit">
+<input type="hidden" name="kind" value="{{kind}}">
+{% for key,(month,amount) in options.items() %}
+<label>{{month.strftime('%B %Y')}} · up to {{money(amount)}}<input type="number" data-cash-part name="part_{{key}}" min="0.01" step="0.01" max="{{amount/100}}" placeholder="₹ or leave blank"></label>{% endfor %}
+<output>Allocated ₹0.00</output>
+<label>Cash paid (₹)<input type="number" name="amount" min="0.01" step="0.01" required></label>
+<label>Administrator who received cash<select required name="recipient"><option value="">Select administrator</option>
+{% for uid,name in cash_admins.items() if uid!=user.id %}<option value="{{uid}}">{{name}} #{{uid}}</option>{% endfor %}</select></label>
+<label>Date paid<input name="day" type="date" value="{{day}}" max="{{day}}" required></label>
+<label>Optional remarks<input name="remarks" maxlength="500"></label>
+<button type="submit">Submit for verification</button></form></details>{% endif %}{% endfor %}
+{% for claim,o,rid in my_claims %}<p>{{claim.day}} · {{money(o.amount)}} · <span class="state" data-status="{{claim.status}}" {% if rid and claim.status=='APPROVED' %}data-verified-receipt="cash-{{rid}}"{% endif %}>{{'Pending Verification' if claim.status=='PENDING' else claim.status.title()}}</span> {% if rid %}· TF-{{rid}}{% endif %} {{claim.reason or ''}}</p>{% endfor %}</section>

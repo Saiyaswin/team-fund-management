@@ -1,0 +1,15 @@
+{% macro evidence(limit=none,loan=false,full=false) %}
+<label>{{"Repayment amount" if loan else "Amount paid"}} (₹)<input required name="paid" type="number" min="{{'%d.%02d'|format(limit//100,limit%100) if full else '0.01'}}" step="0.01" inputmode="decimal" {% if limit %}max="{{limit//100}}.{{'%02d'|format(limit%100)}}"{% endif %}></label>
+{% if loan %}{{intent()}}{% endif %}
+<label>UPI transaction reference (12 digits)<input required name="utr" inputmode="numeric" pattern="[0-9]{12}" maxlength="12"></label>
+{% if not loan %}<label>Payment date<input name="day" type="date" required max="{{day}}"></label>{% endif %}
+<label>Payment screenshot · PNG or JPEG up to 5 MB<input type="file" required accept="image/png,image/jpeg"></label>
+<p>Crop out unrelated private information. An administrator must verify the credit independently.</p>
+<button type="submit">Submit for verification</button>
+{% endmacro %}
+{% macro intent() %}
+<output aria-live="polite">Payable ₹0.00</output>
+<p>{% if lab %}Real UPI destination · {{receiver.name}} · {{receiver.vpa}}. Preview only. Never authorize a payment.{% else %}Verify {{receiver.name}} · {{receiver.vpa}} in your UPI app. If you already paid, submit proof only.{% endif %}</p>
+<canvas hidden aria-label="Selected amount UPI QR"></canvas>
+<a hidden data-intent="{{receiver.uri}}">Pay via UPI</a>
+{% endmacro %}

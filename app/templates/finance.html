@@ -1,0 +1,85 @@
+{% if request.app.state.production %}
+<section><h1>{{labels[page]}}</h1><p>Financial actions are disabled. Use <a href="/reports">Reports</a> for authorized statements.</p></section>
+{% else %}
+{% macro field(key,label,type='text',value='',required=true) %}
+<label>{{label}}<input name="{{key}}" type="{{type}}" {% if required %}required{% endif %} value="{{value}}" {% if type=='number' %}min="0" step="1"{% endif %} {% if key=='ref' %}pattern="[A-Z0-9][A-Z0-9-]{2,63}" placeholder="TEST-001"{% endif %}></label>
+{% endmacro %}
+{% macro form(action,label) %}
+<section><h2>{{label}}</h2><form class="edit finance" action="/api/v1/sandbox/{{action}}" method="post">
+{{caller()}}<button type="submit">{{label}}</button></form></section>
+{% endmacro %}
+{% macro payment() %}{{field('amount','Amount · paise','number')}}{{field('day','Actual date','date',day)}}{{field('ref','Unique reference · uppercase letters, digits and hyphen')}}{% endmacro %}
+{% macro asset() %}<label>Account<select name="asset"><option value="cash">Cash</option><option value="bank">Bank</option></select></label>{% endmacro %}
+{% macro destination_field() %}{{field('destination','Test recipient', 'text',destination)}}{% endmacro %}
+{% macro check() %}<label><input type="checkbox" required name="checked" value="confirmed"> I verified independent test evidence including amount, recipient and reference.</label>{% endmacro %}
+{% macro vote() %}<label>Decision<select name="choice" required><option value="">Select</option><option value="approve">Approve</option><option value="reject">Reject</option></select></label>{% endmacro %}
+<h1>{{labels[page]}}</h1>{% if page=='teampay' and receiver and receiver.live %}
+<p class="hint">Direct UPI can transfer real funds. Cash entries record physical receipts. Lending is disabled.</p>
+{% elif page in ['loans','voting'] %}<p class="hint">Testing mode · All loans are simulated. Live lending is disabled. Do not transfer money.</p>
+{% else %}<p class="hint">Testing mode · Simulated transactions only · Enter amounts in paise (₹200 = 20000). No live transfers or lending.</p>{% endif %}
+{% if page=='teampay' %}
+<h2>UPI Payment</h2>
+{% include 'upi.html' %}
+{% include 'cash_member.html' %}
+{% if choices %}{% call form('order','Create payment request') %}
+{% if officer %}{{field('member','Member number','number',user.id)}}{% endif %}
+<label>Method<select name="method"><option>BANK_TRANSFER</option>{% if officer %}<option>CASH</option>{% endif %}</select></label>
+{% for r in choices %}<label>#{{r.member}} · {{r.month.strftime('%b %Y')}} · {{money(r.pending)}} due<input type="number" min="0" max="{{r.pending}}" data-obligation="{{r.id}}" placeholder="Paise to allocate"></label>{% endfor %}
+<output id="combined">Select months by entering amounts</output>{{field('ref','Unique request reference')}}{% endcall %}
+{% else %}<section>No outstanding months.</section>{% endif %}
+<section><h2>Awaiting verification</h2>{% for o in orders %}<p>Order {{o.id}} · Member #{{o.member}} · {{o.method}} · {{money(o.amount)}} · {{o.created_at}}</p>
+{% for item in o.items %}<small>Obligation {{item.id}} · {{money(item.amount)}}</small>{% endfor %}
+{% if o.method=='UPI' %}<p>Non-payable test intent · {{intent(o)}}</p>{% endif %}
+{% if o.method=='GATEWAY' %}<small>Simulation reference SIM-{{o.id}}</small>{% endif %}
+{% else %}No pending requests.{% endfor %}</section>
+{% if reviewer %}{% call form('verify','Verify synthetic receipt') %}
+{{field('link','Order number','number')}}{{payment()}}{{destination_field()}}
+{{field('target','Statement row ID for UPI or bank','number','',false)}}
+<label>Gateway simulation<select name="gateway"><option value="">Not gateway</option><option value="simulated-capture">Test capture</option></select></label>
+{{field('note','Remarks','text','',false)}}{{check()}}
+<p>Bank and UPI require an unmatched test credit in <a href="/ledger">Fund Transactions</a>. Cash requires an independent voucher. Screenshots and UTR claims are never accepted.</p>{% endcall %}{% endif %}
+<section><h2>Receipts and refunds</h2>{% for j in receipts %}<details><summary>TF-{{j.id}} · {{j.kind}} · {{money(j.amount)}} · {{j.business_date}}</summary>
+Member #{{j.member}} · {{j.details.method or j.details.asset or 'Refund'}} · Verified by #{{j.actor}}
+{% if j.details.cash_ref %}<p>Cash voucher · {{j.details.cash_ref}}</p>{% endif %}
+{% if j.kind=='advance' %}<p>Advance payment receipt{% if not j.details.cash_ref %} · Bank reference {{j.evidence[5:]}}{% endif %}</p>{% for part in j.details.months or [j.details] %}<small>Contribution month {{part.month[:7]}} · {{money(part.amount or j.amount)}}</small>{% endfor %}{% endif %}
+{% for a in splits[j.id] %}<small>Obligation {{a.obligation_id}} · {{money(a.amount)}}</small>{% endfor %}
+{% if j.kind=='repay' %}<p>Loan #{{j.loan}} · Principal {{money(j.details.principal)}} · Interest {{money(j.details.interest)}}</p>{% endif %}
+{% if officer and j.kind=='collection' %}{% call form('refund','Record refund') %}<input type="hidden" name="target" value="{{j.id}}">
+{% for a in splits[j.id] %}<label>Refund obligation {{a.obligation_id}} in paise<input data-obligation="{{a.obligation_id}}" type="number" min="0" max="{{a.amount}}"></label>{% endfor %}
+{{field('ref','Refund reference')}}{{field('day','Refund date','date',day)}}{{field('note','Reason')}}{% endcall %}{% endif %}</details>{% else %}No verified receipts.{% endfor %}</section>
+{% elif page=='expenses' %}
+{% call form('expense','Record expense') %}{{field('title','Title')}}{{field('category','Category')}}{{field('note','Description')}}{{payment()}}{{asset()}}
+<label>Private receipt · UTF-8 text only, up to 3500 bytes<input type="file" accept=".txt,text/plain" data-receipt></label>{% endcall %}
+<section><h2>Audit history</h2>{% for j in expenses %}<p>#{{j.id}} · {{j.business_date}} · {{j.details.category}} {{j.details.title or j.kind}} · {{money(j.amount)}} · {{j.details.asset}} · Recorded by #{{j.actor}} · {{j.details.description or j.details.reason}} {% if j.parent %}for #{{j.parent}}{% endif %}</p>
+{% if j.details.receipt %}<a href="/api/v1/expenses/{{j.id}}/receipt">Private receipt</a>{% endif %}{% else %}No expenses.{% endfor %}
+{% for r in reviews %}<p>{{r.created_at}} · #{{r.actor}} requested correction of #{{r.journal}} · {{r.reason}}</p>{% endfor %}</section>
+{% for action,label in [('correct','Request correction'),('reverse','Reverse expense')] %}{% call form(action,label) %}{{field('target','Expense number','number')}}{{field('note','Reason')}}{% if action=='reverse' %}{{field('ref','Reversal reference')}}{% endif %}{% endcall %}{% endfor %}
+{% elif page=='ledger' %}
+{% if test_cash %}<section><h2>Simulated cash loan repayments</h2>
+<p>Testing mode · {{money(test_balance.cash)}} simulated cash. Excluded from the fund totals below.</p>
+{% for r in test_cash %}<p>TF-{{r.id}} · Loan #{{r.loan}} · {{r.business_date}} · {{money(r.amount)}} · Administrator #{{r.actor}}</p>{% endfor %}
+</section>{% endif %}
+<div class="tiles">{% for k,v in balance.items() %}<article><small>{{k|replace('_',' ')|title}}</small><strong>{{money(v)}}</strong></article>{% endfor %}</div>
+<section><h2>Transaction history · Debits are positive, credits are negative</h2><div class="scroll"><table><tr><th>ID</th><th>Date</th><th>Event</th><th>Evidence</th><th>Account</th><th>Amount</th><th>Actor</th></tr>
+{% for j,l in lines %}<tr><th>{{j.id}}</th><td>{{j.business_date}}</td><td>{{'Cash to Bank Transfer' if j.kind=='deposit' else j.kind}}</td><td>{{j.evidence}}</td><td>{{l.account}}</td><td>{{money(l.delta)}}</td><td>#{{j.actor}}</td></tr>{% endfor %}</table></div></section>
+<section><h2>Bank reconciliation</h2>{% for e in entries %}<p>#{{e.id}} · {{e.ref}} · {{e.booked_on}} · {{money(e.delta)}} · {{'Matched line '~e.matched if e.matched else 'Unmatched'}} · {{e.notes or ''}}</p>{% else %}No statement entries.{% endfor %}</section>
+{% call form('statement','Add a test statement entry') %}{{payment()}}{{destination_field()}}<label>Direction<select name="side"><option>credit</option><option>debit</option></select></label>{% endcall %}
+{% call form('match','Match bank movement') %}{{field('target','Statement row ID','number')}}{{field('link','Journal ID','number')}}{% endcall %}
+{% call form('investigate','Investigate unmatched row') %}{{field('target','Statement row ID','number')}}{{field('note','Investigation notes')}}{% endcall %}
+<a href="/admin#cash-review">Cash to Bank Transfer</a>
+{% call form('settle','Settle gateway receipt') %}{{field('target','Receipt number','number')}}{{field('fee','Fee in paise','number',0)}}{{field('day','Settlement date','date',day)}}{{field('ref','Bank reference')}}{% endcall %}
+{% else %}
+{% if page=='loans' %}
+<section><h2>Monthly loan interest</h2>
+{% if monthly_bps is not none %}
+<p><strong>{{rate_label(monthly_bps)}}% per month</strong> for new requests. Previously agreed rates stay fixed.</p>
+{% if officer %}
+<form class="filters" method="post" action="/api/v1/sandbox/loan_rate">
+<label>Monthly interest (%)<input required type="number" name="percent" min="0" max="100" step="0.01" value="{{rate_label(monthly_bps)}}"></label>
+<button type="submit">Save monthly rate</button></form>
+{% endif %}
+{% else %}<p>Monthly rate unavailable. Check database permissions before accepting a loan.</p>{% endif %}
+<p>New agreements accrue simple interest on outstanding principal only. Monthly dates follow the original funding day or the last day of a shorter month. Partial periods use elapsed IST days divided by actual days between anniversaries, rounded half-up to ₹0.01 per period. Interest continues after maturity without penalties or compounding. Older agreements keep their original terms.</p></section>
+{% endif %}
+{% include "loan_workflow.html" %}
+{% endif %}{% endif %}

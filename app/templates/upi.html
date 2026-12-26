@@ -1,0 +1,70 @@
+{% if officer %}
+<section id="receiver"><details><summary>Configure shared UPI receiver</summary>
+<form class="edit" method="post" action="/api/v1/sandbox/upi/configure">
+<label>Receiver name<input required name="name" minlength="2" maxlength="80"></label>
+<label>Receiving UPI ID<input required name="vpa" placeholder="name@bank" autocomplete="off"></label>
+<p>Saving changes the receiver. The payment QR requires separate authorization.</p>
+<button type="submit">Save receiver</button></form></details></section>
+{% endif %}
+<section><h2>Direct UPI</h2>
+{% for credit in advance_credits %}
+<p><strong>Advance credit {{money(credit.amount)}}</strong> · Receipt TF-{{credit.receipt}} · {{credit.month.strftime('%B %Y')}}. Reserved for future eligible contributions.</p>
+{% endfor %}
+{% if reconciliation %}
+<h3 class="h5">Upcoming contribution balances</h3>
+{% for r in reconciliation %}
+<p><strong>{{r.month.strftime('%B %Y')}} · {{money(r.amount)}} remaining</strong>
+<small>Rate {{money(r.rate)}} · Advance {{money(r.paid)}} · Earlier credit {{money(r.credit)}}</small>
+{% if r.excess %}<small>{{money(r.excess)}} will carry forward as member credit.</small>{% endif %}</p>
+{% endfor %}
+{% endif %}
+{% if receiver %}
+<p><strong>{{receiver.name}}</strong> · {{receiver.vpa}}</p>
+{% if officer and receiver.live %}
+<details class="panel">
+<summary>Preview UPI QR</summary>
+<p><strong>QR preview — do not complete payment</strong></p>
+<p>₹200.00 · {{receiver.name}} · {{receiver.vpa}}<br>This code can initiate a real transfer.</p>
+<canvas id="upi-preview" data-intent="{{receiver.uri}}&amp;am=200.00" aria-label="₹200 UPI preview for {{receiver.name}}"></canvas>
+</details>
+{% endif %}
+{% if receiver.live %}<p role="status">Direct UPI enabled for local testing. If you already paid, submit proof only. Do not pay again.</p>
+{% else %}<p role="status">Payments disabled. The QR and UPI link are unavailable until authorized. Use synthetic evidence only.</p>{% endif %}
+{% from 'payment_fields.html' import evidence,intent with context %}
+{% if offers %}
+<details class="panel" {% if not choices %}open{% endif %}><summary>Advance contributions · Select upcoming months</summary>
+<p>These amounts use scheduled rates, less approved advances. Select the months you paid or intend to pay. Funds remain reserved until each cycle opens.</p>
+<form id="advance-proof" class="edit" method="post" action="/api/v1/sandbox/upi/submit" data-receiver="{{receiver.id}}" data-advance>
+<fieldset class="advance-months"><legend>Contribution months</legend>
+{% for offer in offers %}
+<div><label><input type="checkbox" data-month="{{offer.month}}" value="{{offer.amount}}"> {{offer.month.strftime('%B %Y')}} · {{money(offer.amount)}}</label>
+<input disabled required type="number" aria-label="Rupees for {{offer.month.strftime('%B %Y')}}" min="0.01" step="0.01" inputmode="decimal" data-portion="{{offer.month}}" max="{{offer.amount//100}}.{{'%02d'|format(offer.amount%100)}}" value="{{offer.amount//100}}.{{'%02d'|format(offer.amount%100)}}"></div>
+{% endfor %}</fieldset>
+{{intent()}}
+{{evidence()}}
+</form></details>
+{% endif %}
+{% for key in reserved|sort %}<p>Advance for {{key.strftime('%B %Y')}} awaiting bank verification. Do not pay again.</p>{% endfor %}
+{% set due = choices|selectattr('member','equalto',user.id)|rejectattr('month','in',reserved)|list %}
+{% if due %}
+<form id="upi-proof" class="edit" method="post" action="/api/v1/sandbox/upi/submit" data-receiver="{{receiver.id}}">
+<p>Enter rupees for one or more months. Leave other months blank.</p>
+{% for r in due %}<label>{{r.month.strftime('%B %Y')}} · {{money(r.pending)}} due
+<input type="number" step="0.01" min="0" max="{{r.pending//100}}.{{'%02d'|format(r.pending%100)}}" inputmode="decimal" data-share="{{r.id}}"></label>{% endfor %}
+<output aria-live="polite">Payable ₹0.00</output>
+{% if receiver.live %}
+<p>Enter a contribution amount above to display the payment QR. Verify the payee in your UPI app before paying. Administrator verification is still required.</p>
+<canvas hidden id="upi-qr" aria-label="UPI QR for the selected contribution amount"></canvas>
+<a hidden id="upi-link" data-intent="{{receiver.uri}}">Pay via UPI</a>
+{% else %}<button type="button" disabled>Pay via UPI · disabled</button>{% endif %}
+{{evidence()}}
+</form>
+{% elif not reserved %}<p>No outstanding personal contributions.</p>
+{% if not policy %}<p>Monthly contributions await policy approval. No payment QR is available yet.
+{% if officer %}<a href="/contributions">Review the first contribution cycle</a>{% endif %}</p>
+{% elif policy.start > today %}<p>The first contribution cycle starts in {{policy.start.strftime('%B %Y')}}.</p>
+{% elif slot and not policy.admins_pay %}<p>Administrators are exempt under the current policy.</p>{% endif %}
+{% endif %}
+{% else %}<p>The primary administrator has not configured a receiver.</p>{% endif %}
+</section>
+{% include 'upi_reviews.html' %}

@@ -1,0 +1,142 @@
+name: teamfund
+x-runtime: &runtime
+  image: teamfund:${RELEASE:?set RELEASE}
+  platform: linux/amd64
+  environment: &common
+    APP_ENV: production
+    BREVO_ENABLED: "${BREVO_ENABLED:-false}"
+    BREVO_FROM: "${BREVO_FROM:-}"
+  read_only: true
+  init: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=32m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    mysql: {condition: service_healthy}
+  networks: [database]
+services:
+  mysql:
+    image: mysql:8.4.13.1@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root
+      MYSQL_DATABASE: teamfund
+    secrets: [mysql_root, db_ca, db_key, db_cert]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql.cnf:/etc/mysql/conf.d/teamfund.cnf:ro
+    command: ["--defaults-extra-file=/etc/mysql/conf.d/teamfund.cnf"]
+    networks: [database]
+    healthcheck:
+      test: ["CMD","mysqladmin","--protocol=socket","ping","--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+    stop_grace_period: 2m
+  web:
+    <<: *runtime
+    build: {context: "..", dockerfile: deploy/Dockerfile}
+    restart: unless-stopped
+    environment:
+      <<: *common
+      PUBLIC_HOST: "${PUBLIC_HOST:?set PUBLIC_HOST}"
+    networks: [edge, database, outbound]
+    secrets:
+      - {source: web_password, target: db_password}
+      - db_ca
+      - session_key
+      - archive_key
+      - brevo_api_key
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u,os;u.urlopen(u.Request('http://127.0.0.1:8000/ready',headers={'Host':os.environ['PUBLIC_HOST']}),timeout=5)"
+      interval: 15s
+      timeout: 8s
+      retries: 4
+  scheduler:
+    <<: *runtime
+    profiles: [jobs]
+    command: [scheduler]
+    restart: unless-stopped
+    environment:
+      <<: *common
+      SCHEDULE_ENABLED: "${SCHEDULE_ENABLED:-false}"
+    networks: [database, outbound]
+    secrets:
+      - {source: worker_password, target: db_password}
+      - db_ca
+      - brevo_api_key
+    healthcheck:
+      test: ["CMD","python","-m","deploy.runtime","heartbeat"]
+      interval: 45s
+      timeout: 10s
+      retries: 3
+  migrate:
+    <<: *runtime
+    profiles: [ops]
+    command: [migrate]
+    secrets:
+      - {source: migrator_password, target: db_password}
+      - db_ca
+  bootstrap:
+    <<: *runtime
+    profiles: [ops]
+    command: [bootstrap]
+    secrets:
+      - {source: bootstrap_password, target: db_password}
+      - db_ca
+  backup:
+    profiles: [ops]
+    image: mysql:8.4.13.1@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
+    platform: linux/amd64
+    user: "10001:10001"
+    read_only: true
+    networks: [database]
+    secrets: [db_ca, backup_cnf]
+    entrypoint: ["mysqldump","--defaults-file=/run/secrets/backup_cnf","--host=mysql","--ssl-mode=VERIFY_IDENTITY","--ssl-ca=/run/secrets/db_ca","--single-transaction","--quick","--no-tablespaces","--set-gtid-purged=OFF","--triggers","--hex-blob","--skip-add-drop-table","teamfund"]
+  nginx:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    platform: linux/amd64
+    restart: unless-stopped
+    entrypoint: ["nginx","-g","daemon off;"]
+    user: "101:101"
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    ports: ["127.0.0.1:443:8443"]
+    networks:
+      edge: {ipv4_address: 172.30.86.2}
+    secrets: [fullchain, https_key]
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on:
+      web: {condition: service_healthy}
+networks:
+  edge:
+    ipam:
+      config: [{subnet: 172.30.86.0/28}]
+  database: {internal: true}
+  outbound: {}
+volumes:
+  mysql_data: {}
+secrets:
+  mysql_root: {file: "${SECRET_DIR:?set SECRET_DIR}/mysql_root"}
+  db_ca: {file: "${SECRET_DIR:?set SECRET_DIR}/db_ca"}
+  db_cert: {file: "${SECRET_DIR:?set SECRET_DIR}/db_cert"}
+  db_key: {file: "${SECRET_DIR:?set SECRET_DIR}/db_key"}
+  web_password: {file: "${SECRET_DIR:?set SECRET_DIR}/web_password"}
+  worker_password: {file: "${SECRET_DIR:?set SECRET_DIR}/worker_password"}
+  migrator_password: {file: "${SECRET_DIR:?set SECRET_DIR}/migrator_password"}
+  bootstrap_password: {file: "${SECRET_DIR:?set SECRET_DIR}/bootstrap_password"}
+  session_key: {file: "${SECRET_DIR:?set SECRET_DIR}/session_key"}
+  archive_key: {file: "${SECRET_DIR:?set SECRET_DIR}/archive_key"}
+  brevo_api_key: {file: "${SECRET_DIR:?set SECRET_DIR}/brevo_api_key"}
+  fullchain: {file: "${SECRET_DIR:?set SECRET_DIR}/fullchain"}
+  https_key: {file: "${SECRET_DIR:?set SECRET_DIR}/https_key"}
+  backup_cnf: {file: "${SECRET_DIR:?set SECRET_DIR}/backup_cnf"}

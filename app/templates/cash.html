@@ -1,0 +1,61 @@
+{% macro rupees(n) %}{{'%d.%02d'|format(n//100,n%100)}}{% endmacro %}
+{% macro payment(kind,heading) %}
+<section><h2>{{heading}}</h2>
+<form class="edit" action="/api/v1/sandbox/cash" method="post" data-cash autocomplete="off">
+<input type="hidden" name="member" value="{{target.id}}">
+<input type="hidden" name="kind" value="{{kind}}">
+<input type="hidden" name="voucher" value="{{tokens[kind]}}">
+<input type="hidden" name="day" value="{{day}}">
+{{caller()}}
+<label>Cash received (₹)<input name="amount" type="number" required step="0.01" min="0.01" inputmode="decimal"></label>
+<label>Remarks (optional)<input name="remarks" maxlength="500"></label>
+<label><input name="received" type="checkbox" required value="confirmed"> I confirm that I physically received this cash on {{day}}{% if kind=='loan' %} in the simulation only{% endif %}.</label>
+<button type="submit">Record {{'simulated ' if kind=='loan'}}cash payment</button>
+</form></section>
+{% endmacro %}
+<a href="/teampay">← TeamPay</a>
+{% if cash_receipt %}
+{% set r=cash_receipt %}
+<section class="text-break"><h1>{{'Simulated ' if simulation}}Cash receipt TF-{{r.id}}</h1>
+{% if simulation %}<p>Testing mode · No real loan payment was recorded.</p>{% endif %}
+<p>{{r.details.cash_ref}}</p><h2>{{money(r.amount)}} · Cash</h2>
+<p>Member #{{r.member}} · Received {{r.business_date}} · {{r.kind|title}}</p>
+{% if r.loan %}<p>Loan #{{r.loan}} · Principal {{money(r.details.principal)}} · Interest {{money(r.details.interest)}}</p>{% endif %}
+{% for part in r.details.months or [] %}<p>{{part.month[:7]}} · {{money(part.amount)}}</p>{% endfor %}
+<p>Recorded by {{user.first}} {{user.last}} (#{{r.actor}}) · {{r.posted_at.strftime('%d %b %Y %H:%M UTC')}}</p>
+{% if r.details.remarks %}<p>{{r.details.remarks}}</p>{% endif %}
+<a href="/cash">Record another payment</a></section>
+{% else %}
+<h1>Record Cash Payment</h1>
+{% if not target %}
+<form class="filters" method="get" action="/cash"><label>Member name or number<input name="q" value="{{q}}" maxlength="80"></label><button>Search</button></form>
+<section>{% for row in matches %}<div class="person"><a href="/cash?member={{row.id}}">{{row.first}} {{row.last}} · #{{row.id}}</a></div>
+{% else %}<p>No eligible members match.</p>{% endfor %}</section>
+{% else %}
+<section><h2>{{target.first}} {{target.last}} · #{{target.id}}</h2><a href="/cash">Change member</a>
+<form class="filters" method="get" action="/cash"><input type="hidden" name="member" value="{{target.id}}">
+<label>Cash received date (IST)<input required type="date" name="day" min="{{first_day}}" max="{{current_day}}" value="{{day}}"></label>
+<button>Update date and balances</button></form>
+<p>Payment method · Cash. Recording for <strong>{{day}}</strong>.</p></section>
+{% for kind,title in [('monthly','Monthly contributions'),('advance','Advance contributions')] %}
+{% if options[kind] %}{% call payment(kind,title) %}
+<p>Enter the amount for each month you want to cover. Leave other months blank.</p>
+{% for key,(month,limit) in options[kind].items() %}
+<label>{{month.strftime('%B %Y')}} · {{money(limit)}} remaining
+<input type="number" min="0.01" step="0.01" inputmode="decimal" max="{{rupees(limit)}}" placeholder="₹" name="part_{{key}}" data-cash-part></label>
+{% endfor %}
+<output aria-live="polite">Allocated ₹0.00</output>
+{% endcall %}{% else %}<p>No eligible {{title|lower}}.</p>{% endif %}
+{% endfor %}
+{% for key,loan in options.get('loan',{}).items() %}
+{% call payment('loan','Loan repayment · #'~key) %}
+<p class="alert alert-warning">Testing mode · Simulated cash only. Do not accept real loan payments.</p>
+<label><input type="radio" required name="loan" value="{{key}}"> Loan #{{key}} · Principal {{money(loan.principal)}} · Interest {{money(loan.interest)}} · Full payment {{money(loan.payoff)}}</label>
+{% if loan.modern %}
+<label>Repayment option<select required name="mode" data-cash-mode data-payoff="{{rupees(loan.payoff)}}" data-interest="{{rupees(loan.interest)}}">
+<option value="">Choose payment</option><option value="interest" {% if not loan.interest %}disabled{% endif %}>Interest Only</option><option value="full">Full Payment</option><option value="custom">Customized Payment</option>
+</select></label>
+<p>Customized payments cover interest plus part of the principal. Enter the total cash received. Any agreed early repayment minimum is included automatically.</p>
+{% else %}<p>Original proportional repayment terms apply.</p>{% endif %}
+{% endcall %}{% else %}<p>No eligible simulated loan repayments for this date.</p>{% endfor %}
+{% endif %}{% endif %}

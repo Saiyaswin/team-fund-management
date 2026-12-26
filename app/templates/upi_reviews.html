@@ -1,0 +1,39 @@
+<section><h2>UPI submissions</h2>
+{% for row,order,receipt,payee in submissions %}
+<details><summary>#{{row.id}} · {{money(order.amount)}} · <span class="state" data-status="{{row.status}}" {% if receipt and row.status=='APPROVED' %}data-verified-receipt="upi-{{receipt}}"{% endif %}>{{statuses[row.status]}}</span>{% if reviewer %} · Member #{{row.member}}{% endif %}</summary>
+<h3 class="h5 mt-3">Submitted payment details</h3>
+<dl class="row">
+{% if reviewer %}<dt class="col-sm-4">Member</dt><dd class="col-sm-8">{{upi_names[row.member]}} · #{{row.member}}</dd>{% endif %}
+<dt class="col-sm-4">Amount</dt><dd class="col-sm-8">{{money(order.amount)}}</dd>
+<dt class="col-sm-4">Payment date</dt><dd class="col-sm-8">{{row.paid_on.strftime('%d %B %Y')}}</dd>
+<dt class="col-sm-4">Receiver</dt><dd class="col-sm-8">{{payee.name}} · {{payee.vpa}}</dd>
+<dt class="col-sm-4">Submitted UTR</dt><dd class="col-sm-8">{{row.utr}}</dd>
+{% for part in order.items %}
+<dt class="col-sm-4">{{'Loan repayment' if part.loan else 'Advance month' if part.month else 'Contribution month'}}</dt>
+<dd class="col-sm-8">{% if part.loan %}Loan #{{part.loan}}{% else %}{{upi_months[part.month or part.id].strftime('%B %Y')}}{% endif %} · {{money(part.amount)}}</dd>
+{% if part.loan and part.mode %}<dt class="col-sm-4">{{part.mode|title}}</dt>
+<dd class="col-sm-8">Interest {{money(part.interest)}} · Principal {{money(part.principal)}}</dd>{% endif %}
+{% endfor %}
+{% if reviewer and row.reviewed_at %}<dt class="col-sm-4">Reviewed by</dt><dd class="col-sm-8">{{upi_names[row.reviewer]}} · #{{row.reviewer}} · {{row.reviewed_at.astimezone(upi_zone).strftime('%d %b %Y, %H:%M IST')}}</dd>{% endif %}
+</dl>
+{% if reviewer and row.status=='PENDING' %}
+<img class="img-fluid rounded" width="320" loading="lazy" src="/api/v1/sandbox/upi/{% if lab %}loans/{% endif %}{{row.id}}/screenshot" alt="Member-submitted payment screenshot for submission {{row.id}}">
+{% endif %}
+<p><a href="/api/v1/sandbox/upi/{% if lab %}loans/{% endif %}{{row.id}}/screenshot" target="_blank" rel="noopener noreferrer">View private screenshot</a></p>
+{% if receipt %}<p>Receipt TF-{{receipt}}</p>{% endif %}
+{% if row.reason %}<p>Reason · {{row.reason}}</p>{% endif %}
+{% if reviewer and row.status=='PENDING' and not (lab and row.member==user.id) %}
+<form class="edit" action="/api/v1/sandbox/upi/{% if lab %}loans/{% endif %}approve" method="post" autocomplete="off">
+<input type="hidden" name="target" value="{{row.id}}">
+<p>{% if lab %}Simulation only. Check the synthetic statement independently. Do not pay.{% else %}TeamFund has no bank feed. Check the actual receiving bank statement independently.{% endif %} The screenshot and submitted details alone cannot prove payment.</p>
+<label>Verified UTR from the bank statement<input required name="utr" inputmode="numeric" pattern="[0-9]{12}" maxlength="12"></label>
+{% if lab %}<label>Independently verified bank credit date (IST)<input required name="verified_day" type="date" max="{{day}}"></label>{% endif %}
+<label><input type="checkbox" required name="checked" value="confirmed"> I independently verified the {% if lab %}simulated{% else %}actual{% endif %} bank credit and matched the receiver, amount, payment date and UTR.</label>
+<button type="submit">Approve and post credit</button></form>
+<details class="mt-3"><summary>Reject payment</summary>
+<form class="edit" action="/api/v1/sandbox/upi/{% if lab %}loans/{% endif %}reject" method="post">
+<input type="hidden" name="target" value="{{row.id}}">
+<label>Reason visible to member<input required name="reason" maxlength="240"></label>
+<button type="submit">Reject submission</button></form></details>
+{% endif %}</details>
+{% else %}<p>No submissions yet.</p>{% endfor %}</section>

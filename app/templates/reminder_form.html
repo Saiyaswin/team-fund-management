@@ -1,0 +1,12 @@
+<section class="settings-card">
+<div class="person"><h2>Payment reminders</h2><span class="setting-status">{{'Enabled' if plan and plan.active else 'Disabled'}}</span></div>
+<p>Enter days from 1 to 31, separated by commas. Missing dates are skipped. Reminders stop when the contribution is fully paid.</p>
+<form class="filters" method="post" action="/api/v1/reminders?source={{page}}">
+<label>Calendar days<input required maxlength="120" name="days" value="{{(plan.days if plan else default_days)|join(', ')}}"></label>
+<label>Time (IST)<input required type="time" name="clock" value="{{plan.clock if plan else '09:00'}}"></label>
+<label>Reminders<select name="mode" required>
+<option value="pause" {% if not plan or not plan.active %}selected{% endif %}>Disabled</option>
+<option value="enable" {% if plan and plan.active %}selected{% endif %}>Enabled</option>
+</select></label>
+<button type="submit">Save reminders</button></form>
+<small>Delivery requires the scheduler to be running.</small></section>

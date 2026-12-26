@@ -1,0 +1,44 @@
+<h1>Contribution settings</h1>
+<section class="settings-card">
+<div class="person"><h2>Collection policy</h2><span class="setting-status">{{'Approved' if policy else 'Awaiting approval'}}</span></div>
+<table aria-label="Contribution configuration"><tbody>
+<tr><th scope="row">Monthly contribution</th><td>
+{% if display_rate %}<strong>{{money(display_rate.amount)}}</strong>
+<small>From {{display_rate.effective_month.strftime('%B %Y')}}</small>
+{% else %}{{money(default_amount)}} · proposed{% endif %}</td></tr>
+<tr><th scope="row">Contribution frequency</th><td>Monthly</td></tr>
+<tr><th scope="row">First contribution month</th><td>{{policy.start.strftime('%B %Y') if policy else 'Not scheduled'}}</td></tr>
+<tr><th scope="row">Cycle start day</th><td>1st of every month <small>Asia/Kolkata</small></td></tr>
+<tr><th scope="row">Reminder dates</th><td>{{(plan.days if plan else default_days)|join(', ')}}
+<small>{% if plan %}{{'Enabled' if plan.active else 'Disabled'}} · {{plan.clock}} IST{% else %}Suggested dates · disabled until saved{% endif %}</small></td></tr>
+<tr><th scope="row">Administrators</th><td>{{('Contribute' if policy.admins_pay else 'Exempt') if policy else 'Undecided'}}</td></tr>
+<tr><th scope="row">New member approvals</th><td>{{('Approval month' if policy.join_month else 'Following month') if policy else 'Undecided'}}</td></tr>
+<tr><th scope="row">Receiving account</th><td>
+{% if request.app.state.production %}Unavailable{% elif receiver %}{{receiver.vpa}}<small>{{receiver.name}}</small>{% else %}Not configured{% endif %}
+{% if officer and not request.app.state.production %}<a href="/teampay#receiver">Manage in TeamPay →</a>{% endif %}</td></tr>
+<tr><th scope="row">Payment method</th><td>Direct UPI QR<small>{{'Authorized for local testing' if receiver and receiver.live else 'Disabled'}}</small></td></tr>
+<tr><th scope="row">Payment verification</th><td>Manual administrator approval</td></tr>
+</tbody></table>
+</section>
+{% if officer %}{% include 'reminder_form.html' %}{% endif %}
+{% if policy %}
+<section class="settings-card">
+<h2>Contribution rates</h2>
+<p>Changes apply to future months only. Previously issued contributions stay unchanged.</p>
+{% if officer %}<p>Select a scheduled month to revise its rate. Advances are reconciled against the revised amount. Any excess stays with the member as credit.</p>{% endif %}
+<table aria-label="Rate schedule"><tbody>
+{% for rate in rates %}<tr><th scope="row">{{rate.effective_month.strftime('%B %Y')}}</th><td>{{money(rate.amount)}}{% if rate.effective_month > today %} · Scheduled{% elif rate==display_rate %} · Current{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<form method="post" action="/api/v1/rates" class="filters">
+<label>Effective month<input type="month" min="{{earliest.strftime('%Y-%m')}}" required name="effective"></label>
+<label>Monthly amount (₹)<input type="number" name="rupees" min="1" step="1" required></label>
+<button type="submit">Schedule rate</button></form>
+</section>
+{% elif officer %}
+<section><h2>Approve the first cycle · {{money(default_amount)}} per member</h2>
+<form class="edit" method="post" action="/api/v1/contributions/approve">
+<label>Future start<input type="month" required min="{{earliest.strftime('%Y-%m')}}" name="effective"></label>
+<label>Administrators<select name="admins" required><option value="">Choose</option><option value="include">Contribute</option><option value="exclude">Exempt</option></select></label>
+<label>New approvals<select name="joining" required><option value="">Choose</option><option value="current">Approval month</option><option value="next">Following month</option></select></label>
+<label><input type="checkbox" required name="confirm" value="approve"> I approve this eligibility policy.</label><button type="submit">Approve policy</button></form></section>
+{% endif %}

@@ -1,0 +1,115 @@
+/* Shared visual tokens. Financial actions and data still use the original forms. */
+html:root{--gold:#f3c66e;--bright:#ffe7af;--deep:#96621b;--night:#0a0a0e;--card:#18181e;--glow:#ae742d;--paid:#e9b657;--pending:#797da9;--green:var(--accent);--rule:var(--edge);--paper:var(--bg);--face:left;--display:Georgia,"Times New Roman",serif}
+html[data-palette=hanuman]{--gold:#ffac5b;--bright:#ffe0a2;--deep:#9a3b0d;--night:#100c0b;--card:#211917;--glow:#db570e;--face:right;--paid:#ff9746}
+html[data-palette=midnight]{--night:#080f22;--card:#14213c;--glow:#526fc8;--gold:#f6cf83;--pending:#80a6fa}
+html:root[data-dark]{--bg:var(--night);--sheet:var(--card);--ink:#fff6e7;--muted:#c4bfb8;--edge:#ffffff21;--accent:var(--gold);--on:#221506;--field:#0002;--shadow:#0003;--good:#74dec1;--bad:#ff9989}
+html:root:not([data-dark]){--bg:#faf7f0;--sheet:#fffefa;--ink:#211d22;--edge:#2c201522;--muted:#635d58;--on:#211504;--accent:var(--deep);--field:#fff;--shadow:#6942210c;--good:#076954;--bad:#aa3024;--paid:var(--deep);--pending:#6677ad}
+html:not([data-dark])[data-palette=midnight]{--bg:#edf2fa;--sheet:#fbfdff;--ink:#101d38;--accent:#284b92}
+body.public,body.desk-app{background:radial-gradient(ellipse 68% 38rem at 85% 0,color-mix(in srgb,var(--glow) 13%,transparent),transparent),var(--bg);color:var(--ink);font:1rem/1.56 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;min-height:100vh;overflow-wrap:anywhere}
+body,section,article,.panel,aside,button,.btn,input,select,dialog,nav a{transition:color .24s,background-color .24s,border-color .24s,box-shadow .24s,transform .24s}
+.brand,.public .brand{color:var(--ink);gap:9px;letter-spacing:-.055em;font-weight:720}
+.lotus{color:var(--accent);filter:drop-shadow(0 3px 10px #e4aa402a)}
+:focus-visible,.form-control:focus{outline:3px solid var(--accent);outline-offset:3px;box-shadow:none}
+.appearance{display:flex;align-items:center;gap:6px}
+.appearance select,#theme,#menu,.avatar,.desk-app header a[href="/notifications"]{margin:0;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 10px;border-radius:13px;color:var(--ink);background:var(--sheet);border:1px solid var(--edge);font-size:.86rem;font-weight:600;text-decoration:none;gap:3px}
+.appearance select{width:auto;max-width:100%;cursor:pointer}
+#theme,.desk-app header a[href="/notifications"],.avatar{color:var(--accent)}
+html:not([data-dark]) #theme svg{fill:currentColor}
+h1,.auth h1,.public .hero h1{font-family:var(--display);font-weight:400;letter-spacing:-.045em}
+h2,h3{font-size:clamp(1.14rem,1.5vw,1.42rem);letter-spacing:-.025em;line-height:1.35;font-weight:650;margin-bottom:14px}
+h3{font-size:1.07rem;margin:1em 0 .6em}
+.public header .wrap{gap:14px}.public header .appearance{margin-left:auto}
+.public .wrap{width:min(1180px,92%)}.public .hero,.access{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;min-height:calc(100svh - 170px);padding-block:42px}
+.public .hero h1{font-size:clamp(3.5rem,6.5vw,6.2rem);line-height:1.01}
+.access{grid-template-columns:minmax(0,1fr) minmax(420px,1fr);gap:5%}
+.access .auth{width:100%;margin:0 auto;padding:clamp(24px,3.3vw,46px)}
+.public em,.eyebrow,.reveal,a,a:hover,.public a:not(.btn,.brand){color:var(--accent)}
+.eyebrow,.hero small,aside small,.tiles small{font-size:.72rem;letter-spacing:.105em;text-transform:uppercase;font-weight:650}
+.eyebrow i{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.sacred{position:relative;isolation:isolate;width:100%;aspect-ratio:1;overflow:hidden;border-radius:50%;background:#050402;border:1px solid #d9a74466;box-shadow:0 0 65px color-mix(in srgb,var(--glow) 18%,transparent),0 0 0 7px var(--bg),0 0 0 8px #dda93e48}
+.portrait,.sparks{position:absolute;inset:0;pointer-events:none}
+.portrait{background:url(devotion.png) var(--face) center/200% 100% no-repeat;animation:illuminate 1.3s ease-out}
+.sparks{background:radial-gradient(circle,#ffdf89 1px,transparent 2px) 0 0/83px 95px,radial-gradient(circle,#f9cc64 1px,transparent 2px) 25px 30px/121px 141px;mask-image:radial-gradient(transparent 41%,black);animation:float 12s linear infinite;opacity:.67}
+[data-palette=midnight] .portrait{background:repeating-conic-gradient(from 6deg,#e5c27140 0 1deg,transparent 1deg 10deg),radial-gradient(circle,#bb9046 0 1%,#202f54 2% 20%,#ffd789 20.2%,#111f3c 20.6% 34%,#ad9152 34.2%,#111d36 34.6% 54%,#b08c4c 54.2%,#081328 55%)}
+[data-palette=midnight] .portrait:after{content:"✧";font:normal 1em/1 Georgia;color:var(--gold);position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(6rem,13vw,15rem)}
+.desk-app aside{width:248px;padding:22px 15px;background:color-mix(in srgb,var(--sheet) 82%,var(--bg));color:var(--ink);border-right:1px solid var(--edge);scrollbar-width:thin;z-index:5}
+aside .brand{padding:0 10px;margin:0 0 26px}aside small,nav a{color:var(--muted)}
+aside nav a{font-size:.91rem;padding:10px 13px;gap:12px;border:1px solid transparent}
+aside nav svg{flex:none}nav a:hover,nav a[aria-current]{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);border-color:color-mix(in srgb,var(--accent) 19%,transparent)}
+aside form button{width:100%}
+.desk-app main{padding-inline:clamp(16px,3.2vw,54px);transition:margin-left .26s ease}
+.desk-app header{justify-content:start;min-height:80px}.desk-app header .actions{margin-left:auto}
+.desk-app header strong{font-size:1.08rem;letter-spacing:-.02em}
+#scrim{position:fixed;inset:0;background:#03050aa6;z-index:4;border-radius:0}
+@media(min-width:841px){.collapsed aside{transform:translateX(-100%)}.collapsed main{margin-left:0}}
+.auth,.panel,.desk-app section,.desk-app article,dialog,#notice,.public #notice{background:linear-gradient(125deg,#ffffff05,transparent 64%),color-mix(in srgb,var(--sheet) 94%,transparent);border:1px solid var(--edge);border-radius:21px;box-shadow:0 12px 36px var(--shadow);color:var(--ink)}
+.auth,.desk-app header,dialog{backdrop-filter:blur(16px)}
+.desk-app section.hero{position:relative;isolation:isolate;background:radial-gradient(ellipse at 92% 42%,color-mix(in srgb,var(--glow) 31%,transparent),transparent 56%),linear-gradient(120deg,#17151a,var(--night));border-color:#e7b55e50;color:#fff8eb;overflow:hidden;padding:clamp(23px,3vw,44px) 36% clamp(23px,3vw,44px) clamp(23px,3vw,44px);min-height:244px}
+.hero .sacred{align-self:center}.desk-app .hero .sacred{position:absolute;right:2%;top:50%;transform:translateY(-50%);width:min(33%,290px);box-shadow:0 0 40px #db952d26;border:0;mask-image:radial-gradient(black 57%,transparent 74%)}
+.desk-app .hero h1{font-size:clamp(2rem,3.6vw,3.7rem);margin:10px 0}
+.desk-app .hero small,.desk-app .hero a{color:var(--bright)}.hero .hint{color:#e1d7c6;font-size:.92rem}
+.desk-app .hero a{display:inline-flex;padding:9px 17px;border:1px solid #f2c36b66;background:#f2c36b13;border-radius:12px;text-decoration:none}
+.tiles article{position:relative;padding:19px;min-width:0;display:flex;flex-direction:column;align-items:start;gap:8px}
+.tiles article:last-child{grid-column:span 2;background:linear-gradient(110deg,color-mix(in srgb,var(--glow) 19%,var(--sheet)),var(--sheet));border-color:color-mix(in srgb,var(--accent) 38%,transparent)}
+.tiles svg{color:var(--accent)}.tiles strong{font-size:clamp(1.15rem,1.75vw,1.82rem);font-variant-numeric:tabular-nums;letter-spacing:-.035em;margin-top:auto}
+.tiles small{letter-spacing:.045em;font-size:.73rem}
+.tiles article:hover,.auth:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 52%,transparent)}
+progress{accent-color:var(--accent);display:block;width:100%;height:9px;margin:16px 0;animation:fill .55s ease;transform-origin:left}
+.chart{margin-top:15px}.desk-app section>p,.hint,.desk-app .panel>p{color:var(--muted)}
+button:not(.outline,.reveal,#menu,#theme,#scrim),.btn:not(.outline),.btn:not(.outline):hover{background:linear-gradient(115deg,var(--bright),var(--gold));border:1px solid #ffde8e55;color:var(--on);font-weight:680;box-shadow:0 4px 15px #d99d3214}
+button,.btn{min-height:42px;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+button:disabled{cursor:not-allowed;transform:none}.outline,.public .btn.outline{background:transparent;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 43%,transparent)}
+.outline:hover,.public .btn.outline:hover{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}
+input,select,textarea,.form-control,.form-control:focus{background-color:var(--field);color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);border-radius:12px;max-width:100%;min-width:0}
+textarea{padding:12px}input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:18px;display:inline-block}
+input[type=file]{white-space:normal;overflow:hidden}input::placeholder,.form-control::placeholder{color:var(--muted);opacity:.79}
+option{background:var(--sheet);color:var(--ink)}
+.edit,.pair,.filters>*,.actions>*,.person>*,.desk-app section>*{min-width:0;max-width:100%}
+.edit{grid-template-columns:minmax(0,1fr);margin-block:14px}
+.filters{margin-block:16px}.filters label{flex:1 1 140px;max-width:370px}
+summary{font-weight:600;cursor:pointer;color:var(--accent);padding-block:10px}
+details+details,.person{border-color:var(--edge)}details+details{border-top:1px solid var(--edge)}
+.scroll{border-radius:14px;scrollbar-width:thin}th,td{padding:14px;border-color:var(--edge)}th{font-weight:650}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.state,.setting-status,.count{display:inline-block;font-size:.82rem;font-weight:650;line-height:1.5;color:var(--accent);background:color-mix(in srgb,currentColor 10%,transparent);padding:4px 11px;border-radius:24px}
+[data-status=APPROVED],[data-status=approve]{color:var(--good)}
+[data-status=REJECTED],[data-status=reject]{color:var(--bad)}
+.celebrate{animation:shine .85s ease-out}.celebrate:before{content:"✓ "}.quiet,.panel>p:only-of-type{padding:12px 0;color:var(--muted)}
+#notice,.public #notice{border-left:4px solid var(--gold);animation:rise .26s ease}
+dialog{max-width:min(430px,94vw)}dialog[open],details[open]>:not(summary),body[data-screen=notifications] main>p{animation:rise .25s ease}
+dialog::backdrop{background:#050711ad;backdrop-filter:blur(5px)}
+button[aria-busy=true]:not(#resend button)::after{content:"✺";display:inline-block;margin-left:9px;animation:spin 1.3s linear infinite}
+main,.tiles article,.panel{animation:rise .36s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(7px)}}
+@keyframes illuminate{from{opacity:.18;filter:brightness(.4)}60%{filter:brightness(1.14)}}
+@keyframes float{to{background-position:0 -95px,25px -111px}}
+@keyframes shine{from{box-shadow:0 0 0 0 #f9cb68aa;transform:scale(.93)}to{box-shadow:0 0 0 16px transparent}}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:840px){
+.desk-app aside{position:fixed;display:block;width:min(290px,84vw);transform:translateX(-105%)}.desk-app aside.open{transform:none}
+.desk-app header{min-height:70px}.desk-app header .actions{gap:7px}
+.access{grid-template-columns:1fr;gap:22px;min-height:auto;padding-block:26px}
+.access .sacred{width:clamp(130px,28vw,190px);margin:auto}
+.public .hero{grid-template-columns:1fr;gap:36px;min-height:auto}.public .hero .sacred{width:min(70%,320px);margin:auto;grid-row:1}
+.tiles article{padding:14px}
+}
+@media(max-width:600px){
+.public header .wrap{height:auto;padding-block:13px;display:flex;flex-wrap:wrap;gap:9px}
+.public header .appearance{order:3;width:100%}.public .appearance select{flex:1}
+.public .hero h1{font-size:clamp(2.9rem,13vw,4rem)}.public .hero{padding-top:24px}
+.desk-app section.hero{padding:21px;min-height:0}.desk-app .hero .sacred{width:120px;position:relative;float:right;right:-9px;top:-5px;transform:none;margin:0 0 0 6px}
+.hero .hint{clear:both;padding-top:8px}.tiles small{font-size:.67rem}
+.person .actions{gap:8px}.filters label,.filters button{flex-basis:100%;max-width:none}
+.desk-app .appearance select{font-size:.78rem;max-width:132px;padding-inline:6px}
+.appearance,#theme,.desk-app header .actions{gap:4px}.desk-app header{gap:3px}
+.desk-app header a[href="/notifications"]{padding-inline:6px}
+.desk-app header .avatar{width:34px;padding:4px}
+.desk-app .actions form{flex:1 1 auto}.person button{width:100%}
+.chart{height:200px}
+}
+.desk-app section.hero>p{color:#e1d7c6}
+.tiles strong>span[aria-hidden]>span{display:inline-block}
+.desk-app section.hero a:focus-visible{outline-color:var(--bright)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

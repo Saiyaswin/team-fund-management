@@ -1,0 +1,25 @@
+<div class="panel"><h2>Membership requests <span class="count">{{pending|length}}</span></h2>
+{% for person in pending %}<div class="person"><div>{{person.first}} {{person.last}}<small>{{person.email}}</small></div>
+<div class="actions">{{button('admin/'~person.id~'/approve','Approve')}}{{button('admin/'~person.id~'/reject','Reject','outline')}}</div></div>
+{% else %}<p>No verified requests waiting for review.</p>{% endfor %}</div>
+<div class="panel"><h2>Administrators</h2>
+<p>{{administrators|length}} of {{admin_limit}} occupied · {{available}} available</p>
+<h3>Primary administrators</h3>
+<p>{{primary_count}} of 2 occupied · {{2-primary_count}} available</p>
+{% for admin in administrators if admin.primary %}<div class="person"><div>{{admin.name}}<small>Primary administrator · #{{admin.id}}</small></div></div>{% endfor %}
+<h3>Additional administrators</h3>
+<p>{{additional_count}} of 6 occupied · {{6-additional_count}} available</p>
+{% for admin in administrators if not admin.primary %}
+<div class="person"><div>{{admin.name}}<small>Administrator · #{{admin.id}}</small></div>
+{% if primary %}
+<div class="actions">
+{{button('admin/'~admin.id~('/remove_suspend' if admin.suspend else '/grant_suspend'), 'Remove suspension rights' if admin.suspend else 'Grant suspension rights','outline')}}
+{{button('admin/'~admin.id~('/remove_finance' if admin.finance else '/grant_finance'), 'Remove register access' if admin.finance else 'Grant register access','outline')}}
+{{button('admin/'~admin.id~'/revoke','Remove Administrator Role','outline')}}
+</div>{% endif %}</div>{% endfor %}</div>
+{% if primary or can_suspend %}<div class="panel"><h2>Member access</h2>
+{% for person in members %}<div class="person"><div>{{person.first}} {{person.last}}<small>{{person.state|title}} · #{{person.id}}</small></div><div class="actions">
+{% if primary and primary_count==1 and person.state=='ACTIVE' %}{{button('admin/'~person.id~'/appoint_primary','Appoint Second Primary Administrator')}}{% endif %}
+{% if primary and additional_count<6 and person.state=='ACTIVE' %}{{button('admin/'~person.id~'/appoint','Appoint Administrator')}}{% endif %}
+{% if can_suspend %}{{button('admin/'~person.id~('/suspend' if person.state=='ACTIVE' else '/restore'),'Suspend' if person.state=='ACTIVE' else 'Reinstate','outline')}}{% endif %}</div></div>
+{% else %}<p>No other members to manage.</p>{% endfor %}</div>{% endif %}

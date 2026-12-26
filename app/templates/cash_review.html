@@ -1,0 +1,32 @@
+<section id="cash-review"><h2>Pending Cash Payments</h2>
+{% for claim,o,_ in cash_queue %}
+<article><h3>Member #{{o.member}} · {{money(o.amount)}}</h3>
+<p>{{claim.day}} · Received by {{cash_admins.get(claim.recipient,'Former administrator')}} #{{claim.recipient}}</p>
+{% for item in o.items %}<p>{{item.month[:7]}} · {{money(item.amount)}} {{'Advance' if not item.id else 'Contribution'}}</p>{% endfor %}
+<p class="text-break">{{claim.remarks}}</p>
+{% if o.member!=user.id %}
+<form class="edit" method="post" action="/api/v1/sandbox/cash-review">
+<input type="hidden" name="target" value="{{claim.id}}"><input type="hidden" name="decision" value="approve">
+<label><input required type="checkbox" name="received" value="confirmed"> I confirmed physical receipt of this cash and checked it was not already recorded.</label>
+<button type="submit">Approve cash payment</button></form>
+<form class="edit" method="post" action="/api/v1/sandbox/cash-review">
+<input type="hidden" name="target" value="{{claim.id}}"><input type="hidden" name="decision" value="reject">
+<label>Rejection reason<input name="reason" required maxlength="500"></label><button type="submit">Reject payment</button></form>
+{% else %}Another administrator must review your payment.{% endif %}</article>
+{% else %}No pending cash payments.{% endfor %}</section>
+{% if page=='admin' %}
+<section><h2>Cash to Bank Transfer</h2>
+<p>Cash in hand {{money(balance.cash)}} · Bank balance {{money(balance.bank)}} · Available {{money(balance.available)}}</p>
+{% if bank_target and bank_target.live %}
+<p>Only record a completed deposit to the TeamFund account linked to {{bank_target.name}} · {{bank_target.vpa}}. This does not move money.</p>
+<form class="edit" data-transfer method="post" action="/api/v1/sandbox/deposit">
+<input type="hidden" name="receiver" value="{{bank_target.id}}">
+<label>Amount deposited (₹)<input name="rupees" type="number" required min="0.01" step="0.01"></label>
+<label>Deposit date<input name="day" type="date" required value="{{day}}" max="{{day}}"></label>
+<label>Bank reference<input name="ref" required pattern="[A-Z0-9][A-Z0-9\-]{2,63}" placeholder="Uppercase letters, digits or hyphen"></label>
+<label>Optional deposit proof<input type="file" accept="image/jpeg,image/png"></label>
+<label>Optional remarks<input name="remarks" maxlength="500"></label>
+<label><input name="checked" type="checkbox" value="confirmed" required> I verified actual bank credit to the designated account, amount, date and reference.</label>
+<button type="submit">Record deposit</button></form>
+{% else %}An authorized TeamFund receiving account is required.{% endif %}
+{% for d in deposits %}<p>{{d.business_date}} · {{d.evidence}} · {{money(d.amount)}} · Administrator #{{d.actor}} · {{d.details.remarks}} {% if d.details.deposit_proof %}<a href="/api/v1/sandbox/deposit/{{d.id}}/proof">View proof</a>{% endif %}</p>{% endfor %}</section>{% endif %}

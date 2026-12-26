@@ -1,0 +1,63 @@
+{% if not lending %}<p>Loan testing is unavailable. Live lending is disabled.</p>
+{% else %}
+{% if page=='loans' %}
+<section><h2>Apply for a Loan</h2>
+<p class="alert alert-warning"><strong>Even if you repay the loan before completing one week, a minimum of seven days' interest is payable.</strong> This applies to new agreements and each portion of principal repaid early.</p>
+<p>Available simulated funds · {{money(balance.available)}}. Use synthetic details only.</p>
+{% if blocked %}<p>Finish your open request or loan before applying again.</p>
+{% elif balance.available<50000 or monthly_bps is none %}<p>Applications unavailable until funds and terms are available.</p>
+{% else %}
+<form class="edit finance" id="loan-request" data-day="{{day}}" data-bps="{{monthly_bps}}" method="post" action="/api/v1/sandbox/request">
+<label>Requested amount (₹)<input name="rupees" type="number" min="500" step="0.01" max="{{'%d.%02d'|format(balance.available//100,balance.available%100)}}" required></label>
+<label>Loan purpose<input required name="purpose" maxlength="120"></label>
+<label>Preferred maturity date if funded today · 7 days to 12 months<input name="deadline" type="date" min="{{first_deadline}}" max="{{last_deadline}}" value="{{first_deadline}}" required></label>
+<label>Preferred repayment plan<select required name="note">
+<option value="">Choose a preference</option>
+{% for plan in repayment_plans %}<option>{{plan}}</option>{% endfor %}
+</select></label>
+<small>This preference does not limit your repayment options.</small>
+<output aria-live="polite"></output>
+<input type="hidden" name="accepted_rate_bps" value="{{monthly_bps}}">
+<label><input type="checkbox" required name="accept_rate" value="confirmed"> I accept the {{rate_label(monthly_bps)}}% monthly interest and repayment terms above.</label>
+<button type="submit">Submit Loan Request</button></form>
+{% endif %}</section>
+<h2>My Loans{% if loan_admin %} and administrator review{% endif %}</h2>
+{% endif %}
+{% for p in polls|reverse %}
+<section class="text-break"><h3>Loan #{{p.id}} · {{money(p.amount)}} · {{p.days}} days</h3>
+<small>{{p.ref}}</small>
+<p>{{p.yes}} approvals out of {{p.total}} eligible · {{p.percent}}% approved · {{p.cast}} votes cast · {{p.threshold}}% required</p>
+<progress aria-label="Approval progress" max="{{p.total or 1}}" value="{{p.yes}}"></progress>
+<p>{{p.deadline.strftime('%d %b %Y %H:%M IST')}} · {% if p.closed %}Closed · {{p.method or ('Passed' if p.passed else 'Did not pass')}}{% else %}<span data-remaining="{{p.remaining}}">{{p.remaining}} seconds remaining</span>{% endif %}</p>
+{% if page=='voting' %}
+{% if p.voted %}<p>Vote recorded</p>{% elif not p.closed %}
+<form class="edit finance" action="/api/v1/sandbox/vote" method="post">
+<input type="hidden" name="target" value="{{p.id}}">{{vote()}}<button type="submit">Cast vote</button></form>
+{% endif %}
+{% else %}
+<p>Member #{{p.borrower}} · {{p.terms.purpose}} · {{p.terms.plan}}</p>
+<p>Agreed monthly rate {{rate_label(p.terms.monthly_rate_bps)}}% · <span class="state" data-status="{{p.decision}}">{{'Approved' if p.decision=='approve' else 'Rejected' if p.decision else 'Awaiting administrator' if p.closed else 'Voting open'}}</span></p>
+{% if p.audit %}
+<details><summary>Decision audit · {{p.method}}</summary>
+<p>{{p.audit.name}} (#{{p.audit.actor}}) · {{p.audit.at.strftime('%d %b %Y %H:%M:%S IST')}}</p>
+{% if p.audit.reason %}<p>Reason · {{p.audit.reason}}</p>{% endif %}</details>
+{% endif %}
+{% if not p.decision and loan_admin and p.borrower!=user.id %}
+<form class="edit finance" action="/api/v1/sandbox/decide" method="post">
+<input type="hidden" name="target" value="{{p.id}}"><input type="hidden" name="choice" value="approve">
+<button type="submit" {% if not (p.closed and p.passed) %}disabled{% endif %}>Approve After Voting</button></form>
+{% if lab %}
+<form class="edit finance" data-direct-approval action="/api/v1/sandbox/direct_approve" method="post">
+<input type="hidden" name="target" value="{{p.id}}">
+<label>Direct approval reason (administrator only)<input name="reason" required maxlength="500" pattern=".*\S.*"></label>
+<button type="submit">Direct Approve</button></form>
+{% endif %}
+<form class="edit finance" action="/api/v1/sandbox/decide" method="post">
+<input type="hidden" name="target" value="{{p.id}}"><input type="hidden" name="choice" value="reject">
+<button type="submit" class="btn btn-outline-danger">Reject Loan</button></form>
+{% endif %}
+{% include 'loan_actions.html' %}
+{% endif %}</section>
+{% else %}<p>No requests to display.</p>{% endfor %}
+{% if lab and page=='loans' %}{% include 'upi_reviews.html' %}{% endif %}
+{% endif %}
