@@ -97,7 +97,7 @@ Phase 2 approved and committed locally as 45e83de. The staged inspection covered
 
 ## Phase 3 - authentication and authorization
 
-Implemented registration with optional private profile data, normalized contacts, Argon2id, single-use verification and reset codes, encrypted local inbox, optional SMTP, session rotation and revocation, CSRF, throttling and administrator workflows. Secondary suspension/reinstatement rights require a primary grant. No initial development administrator was created. Follow the [private bootstrap instructions](README.md#first-administrator-and-local-mail).
+Implemented registration with optional private profile data, normalized contacts, Argon2id, single-use verification and reset codes, encrypted local inbox, optional SMTP, session rotation and revocation, CSRF, throttling and administrator workflows. Secondary suspension/reinstatement rights require a primary grant. No initial development administrator was created. Follow the [private bootstrap instructions](DEVELOPMENT.md#first-administrator-and-local-mail).
 
 Migrated teamfund_test from 0001 to 0002 first. Tested live signup, verification, FK, unique and check constraints, DB isolation and denied direct slot writes. Two simultaneous secondary appointment requests returned one 200 and one 409. Grant and revocation passed and the temporary synthetic identities were removed. Migrated teamfund_dev afterward. Both migration accounts relocked. No other databases modified. The restricted view uses the locked migrator as its definer.
 
