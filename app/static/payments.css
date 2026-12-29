@@ -1,0 +1,37 @@
+.pay-view{min-width:0;overflow-wrap:anywhere}
+.pay-grid,.pay-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin:1.3rem 0;align-items:stretch}
+.pay-filters{align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+.pay-filters :is(label,input,select),.pay-view .filters label{width:100%;min-width:0}
+.pay-view .filters{display:flex;flex-wrap:wrap;gap:.85rem;align-items:end}
+.pay-view .filters label{flex:1 1 9rem;max-width:15rem}
+.pay-view .filters select{width:100%}
+.pay-view :is(.pay-month,.pay-entry){margin:0;padding:0;min-width:0;border:1px solid var(--edge);border-radius:1rem;background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent)}
+.pay-view .pay-entry{margin:.75rem 0}
+.pay-view :is(.pay-month,.pay-entry):is([open],:hover,:focus-within){border-color:var(--accent)}
+.pay-view .pay-month[open]{grid-column:1/-1;padding-bottom:1rem}
+.pay-view summary{cursor:pointer;position:relative;list-style:none}
+.pay-view :is(.pay-month,.pay-entry)>summary{display:grid;gap:.65rem;padding:1.2rem 2.4rem 1.2rem 1.1rem}
+.pay-view :is(.pay-month,.pay-entry)>summary:after{content:"+";position:absolute;right:1rem;top:1rem;color:var(--accent);font-size:1.25rem}
+.pay-view details[open]>summary:after{content:"−"}
+.pay-view .pay-entry>summary{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.pay-view small{display:block;line-height:1.6}
+.pay-total{text-align:right}
+.pay-total strong,.pay-info h3,.pay-symbol,.pay-line b{color:var(--accent)}
+.pay-symbol{display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--edge)}
+.pay-state{justify-self:start;border-radius:1rem;padding:.2rem .7rem;font-size:.85rem;border:1px solid var(--edge)}
+.pay-state:is([data-label="Paid"],[data-label="Advance paid"]){background:#269c7029;border-color:#329569}
+.pay-state:is([data-label="Pending"],[data-label="Partially paid"]){color:var(--accent);border-color:currentColor}
+.pay-info,.pay-month>p,.pay-month>.pay-line{margin:0 1rem;padding:1rem 0;border-top:1px solid var(--edge)}
+.pay-line{display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap;padding:.4rem 0}
+.pay-link{display:inline-flex;align-items:center;gap:.7rem;margin:1rem .7rem 0 0;flex-wrap:wrap;max-width:100%;min-height:44px}
+.pay-link img{max-height:8rem;max-width:100%;border-radius:.6rem}
+@media(max-width:600px){
+.pay-view .pay-entry>summary{grid-template-columns:auto minmax(0,1fr);padding-left:.8rem}
+.pay-total{grid-column:2;text-align:left}
+.pay-view .filters label{max-width:none}
+.pay-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.pay-view .pay-month>summary{padding:.9rem .7rem;font-size:.9rem}
+.pay-view .pay-month>summary:after{position:static;line-height:1}
+.pay-state{padding:.2rem .45rem;font-size:.8rem}
+}
+@media(max-width:365px){.pay-grid{grid-template-columns:1fr}}

@@ -1,0 +1,17 @@
+{% set money=ui.money %}
+{% if hist_totals is defined %}
+<section><h2>Fund history</h2><div class="tiles">{% for k,label in [('donation','Donations'),('income','Other income'),('contribution','Historical contributions')] %}<article><small>{{label}}</small><strong>{{money(hist_totals[k])}}</strong></article>{% endfor %}</div>
+<a href="/records">Historical Membership Details</a> · <a href="/donations">Donations &amp; Other Income</a></section>
+{% endif %}
+{% if past.periods or my_history %}
+<section><h2>My membership history</h2>
+{% for p in past.periods %}<p>Joined {{ui.indian(p.day)}} · {{ui.indian(p.end) if p.end else 'Present'}} · {{p.status}} · Contributions from {{ui.indian(p.start)}}</p>{% endfor %}
+<p>{{past.days}} membership days · {{past.count}} eligible months · {{past.full}} paid · {{past.partial}} partial · {{past.pending}} unpaid</p>
+<p>Lifetime contributions {{money(past.lifetime)}} · Historical {{money(past.historical)}}</p>
+{% for loan,due in past.loans %}<p>Loan TF-{{loan.journal}} · {{loan.interest_rate}}% {{loan.calculation}} · Outstanding principal {{money(due.principal)}} · Repaid {{money(due.total)}} · Interest received {{money(due.received)}} · Outstanding interest {{money(due.interest) if due.interest!=none else 'Unassessed'}} · Maturity {{ui.indian(loan.maturity) if loan.maturity else 'Unknown'}}</p>{% endfor %}
+<details><summary>Administrator-entered payments and loans</summary>
+{% for r in my_history %}<p>{{ui.indian(r.day)}} · {{r.kind|title}} {% if r.months %}{{ui.display('months',r.months)}}{% elif r.original %}{% for loan,due in past.loans if loan.source==r.original %}for loan TF-{{loan.journal}}{% endfor %}{% endif %} · {{money(r.amount)}} · TF-{{r.journal}}
+{% if r.kind=='repayment' %}Principal {{money(r.principal)}} · Interest {{money(r.interest)}}{% endif %}</p>{% endfor %}
+</details><details><summary>Historical dues · excluded from reminders</summary>
+{% for m,x in past.months|dictsort %}<p>{{ui.indian(m)}} · Paid {{money(x.paid)}} · Pending {{money(x.due-x.paid)}}</p>{% endfor %}</details></section>
+{% endif %}

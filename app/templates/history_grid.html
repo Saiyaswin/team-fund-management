@@ -1,0 +1,8 @@
+<section><h2>Historical contribution register</h2>
+<form method="get" class="filters"><input type="hidden" name="tab" value="contribution">
+<label>Starting year<input name="year" type="number" min="2025" max="9998" value="{{year}}"></label>
+<label>Cycle<select name="cycle"><option value="jan">Calendar</option><option value="sep" {% if hist_months[0].endswith('09') %}selected{% endif %}>September – August</option></select></label><button>View</button></form>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Member</th>{% for m in hist_months %}<th>{{m}}</th>{% endfor %}</tr></thead>
+<tbody>{% for uid,cells in hist_grid.items() %}<tr><th>#{{uid}}</th>{% for m in hist_months %}<td>{% if m in cells %}{% set cell=cells[m] %}
+{% if officer and cell.paid<cell.due %}<a href="/records?tab=contribution&amp;uid={{uid}}&amp;month={{m}}&amp;year={{year}}#entry-contribution">{% endif %}
+{{money(cell.paid)}} / {{money(cell.due)}}{% if officer and cell.paid<cell.due %}</a>{% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>

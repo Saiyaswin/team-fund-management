@@ -1,0 +1,138 @@
+.history-ui .history-title>svg{width:2.35rem;height:2.35rem}
+.history-ui .history-tabs a,.history-ui h2:has(svg),.history-ui #month-entry h3{display:flex;align-items:center;gap:.55rem}
+.history-ui :is(h2,h3,.history-tabs a) svg{color:var(--accent);flex:none}
+.history-ui .history-tabs [aria-current] svg{color:inherit}
+.desk-app .history-ui section.annual-panel{
+  --rim:#bca26b;--tile:#fffaf1;--highlight:#ffedbf;--dot:#087352;--line:#cfc6b5;
+  --metal:#885907;--panel:#fffefa;--label:#534d43;
+  padding:16px 13px;border:1px solid var(--line);border-radius:14px;
+  background:var(--panel);box-shadow:none;container-type:inline-size;
+  font:12px/1.35 "Segoe UI",system-ui,sans-serif
+}
+[data-dark] .desk-app .history-ui section.annual-panel{
+  --rim:#665432;--tile:#24231f;--highlight:#503f20;--dot:#61edb6;--line:#414141;
+  --metal:#edbf51;--panel:#1c1c1c;--label:#c3c3c3;--ink:#e2e2e2
+}
+.history-ui .annual-panel h2{font:650 15px/20px "Segoe UI",sans-serif;color:var(--metal);gap:7px;margin:0 0 14px}
+.history-ui .annual-panel svg{width:15px;height:15px;color:var(--metal)}
+.history-ui .annual-panel h2 svg{width:17px;height:17px}
+.history-ui .annual-panel .fields{grid-template-columns:minmax(0,1fr);gap:10px;margin:10px 0}
+.history-ui .annual-panel [data-annual]{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 13px}
+.history-ui .annual-panel .fields label{font:600 12px/16px "Segoe UI",sans-serif;color:var(--label)}
+.history-ui .annual-panel .fields :is(input:not([type=checkbox]),select){
+  display:block;min-width:0;height:33px;min-height:33px;margin:2px 0 0;padding:0 14px;
+  background-color:var(--panel);border:1px solid var(--line);border-radius:20px;
+  color:var(--ink);font:400 12px "Segoe UI",sans-serif;box-shadow:none
+}
+.history-ui .month-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:7px;margin:0}
+.history-ui .month-cards button{
+  display:grid;justify-items:center;align-content:center;gap:7px;
+  padding:6px 3px;min-height:77px;min-width:0;border:1px solid var(--rim);
+  border-radius:10px;background:var(--tile);color:var(--ink);white-space:normal;
+  box-shadow:none;opacity:1;font:12px/16px "Segoe UI",sans-serif
+}
+.history-ui .month-cards strong{font:650 12px/16px "Segoe UI",sans-serif}
+.history-ui .month-cards button span{font-weight:400;overflow-wrap:anywhere}
+.history-ui .month-cards button:is([data-state=paid],[data-state=partial]) svg,
+.history-ui .month-key span:first-child svg{color:var(--dot)}
+.history-ui .month-cards button:hover:enabled{border-color:var(--metal)}
+.history-ui .month-cards button[aria-expanded=true]{background:var(--highlight);border-color:var(--metal)}
+.history-ui #month-entry{position:relative;margin-top:13px;padding:13px 10px 10px;border:1px solid var(--rim);border-radius:10px;scroll-margin:5rem;overflow-wrap:anywhere}
+.history-ui #month-entry h3{margin:0 32px 12px 0;font:650 13px/18px "Segoe UI",sans-serif;color:var(--metal)}
+.history-ui #month-entry [data-close-month]{position:absolute;top:3px;right:10px;display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;background:transparent;border:0;box-shadow:none}
+.history-ui #month-entry [data-close-month] svg{color:var(--ink)}
+.history-ui #month-entry [data-record]{margin:0}
+.history-ui #month-entry .payment-fields{margin-top:0}
+.history-ui .annual-panel [data-annual] label,.history-ui .date-picker{position:relative}
+.history-ui .annual-panel [data-annual] label::after,.history-ui .date-picker::after{
+  content:"";position:absolute;right:15px;bottom:15px;width:7px;height:7px;
+  border:solid var(--muted);border-width:0 1px 1px 0;transform:rotate(45deg);pointer-events:none
+}
+.history-ui .annual-panel [data-annual] select{appearance:none}
+.history-ui .annual-panel [data-annual] input::-webkit-calendar-picker-indicator,
+.history-ui .date-picker input::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
+.history-ui .annual-panel [data-annual] input[type=search]{padding-right:31px}
+.history-ui #month-entry .payment-fields input{margin-top:10px;font-size:13px}
+.history-ui .date-picker{position:relative;display:block;font-weight:400}
+.history-ui .date-picker :is(svg,span){position:absolute;top:50%;transform:translateY(-50%);left:13px;color:var(--muted);pointer-events:none}
+.history-ui .date-picker span{left:34px}
+.history-ui #month-entry .date-picker input{padding-left:33px}
+.history-ui .date-picker input:valid+span,.history-ui .date-picker input:focus+span{display:none}
+.history-ui #month-entry .date-picker input:invalid:not(:focus){color:transparent}
+.history-ui #month-entry .record-save{margin:0}
+.history-ui #month-entry .record-save button[type=submit]{
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:70px;
+  min-height:30px;margin:0;padding:5px 12px;border-radius:18px;font-size:12px
+}
+.history-ui #month-entry .record-save svg{color:inherit}
+.history-ui #month-entry .record-save button[type=submit]:disabled{
+  background:color-mix(in srgb,var(--ink) 6%,var(--panel));color:var(--muted);
+  border:none;box-shadow:none;opacity:.86
+}
+.history-ui .month-key,.history-ui .month-key span{display:flex;align-items:center;gap:6px}
+.history-ui .month-key{margin-top:16px;justify-content:space-between;color:var(--ink);font-weight:400}
+.history-ui .month-key svg{width:13px;height:13px}
+@container (max-width:450px){
+  .history-ui .annual-panel [data-annual] label::after,.history-ui .date-picker::after{bottom:19px}
+  .history-ui .month-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .history-ui .annual-panel .fields :is(input:not([type=checkbox]),select){min-height:40px}
+  .history-ui #month-entry .record-save button[type=submit]{min-height:40px}
+}
+.history-ui .record-save{display:flex;justify-content:flex-end;align-items:baseline;gap:1rem}
+.history-ui .record-save button[type=submit]{width:auto;min-width:7rem}
+.history-ui [data-terms]{margin:1rem 0}
+.history-ui [data-key="total_paid"]{font-weight:700;color:var(--accent)}
+.history-ui [data-key="total_paid"] input{border-color:var(--accent);font-variant-numeric:tabular-nums}
+.history-ui [data-record]{min-width:0;scroll-margin-top:6rem}
+.history-ui :is([data-expected],[data-periods],[data-loan-summary]){display:block;background:var(--tint);border-radius:.8rem;overflow-wrap:anywhere}
+.history-ui :is([data-expected],[data-periods],[data-loan-summary]):not(:empty){padding:.8rem}
+@media(prefers-reduced-motion:no-preference){.month-cards button:enabled:hover{transform:translateY(-2px);transition:transform .15s ease}}
+.history-ui{--tint:color-mix(in srgb,var(--accent) 8%,transparent);font-variant-numeric:tabular-nums;min-width:0}
+.history-ui [hidden]{display:none!important}
+.history-title{display:flex;align-items:center;gap:1rem;padding:1.4rem 0}
+.history-title svg{color:var(--accent);flex:none}
+.history-title small{letter-spacing:.09em;font-size:.75rem;text-transform:uppercase;color:var(--accent)}
+.history-ui h1{margin:.25rem 0 0;font:600 clamp(1.7rem,4vw,2.5rem)/1.14 var(--display)}
+.history-ui .history-tabs{display:flex;flex-wrap:wrap;gap:.4rem;padding:.45rem;background:var(--sheet);border:1px solid var(--edge);border-radius:1.25rem;margin-bottom:1.3rem}
+.history-ui .history-tabs a,.history-ui .hist-download{display:inline-flex;flex:1 0 auto;align-items:center;justify-content:center;min-height:44px;padding:.66rem .84rem;font-size:.93rem;font-weight:600;color:var(--muted);text-decoration:none;border:1px solid transparent;border-radius:.9rem}
+.history-ui .hist-download{flex:none;background:var(--tint);color:var(--accent)}
+.history-ui .history-tabs a:hover,.history-ui .history-tabs a:focus-visible{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+.history-ui .history-tabs a[aria-current]{color:#2a1803;background:linear-gradient(125deg,var(--bright),var(--gold));box-shadow:0 4px 14px #0002}
+.desk-app .history-ui section{padding:clamp(1.1rem,3vw,2.1rem);margin:1.25rem 0;min-width:0}
+.history-ui form,.history-ui [data-key="total_paid"]{font-weight:700;color:var(--accent)}
+.history-ui [data-key="total_paid"] input{border-color:var(--accent);font-variant-numeric:tabular-nums}
+.history-ui [data-record]{display:block;min-width:0;max-width:none}
+.history-ui [data-key="total_paid"]{font-weight:700;color:var(--accent)}
+.history-ui [data-key="total_paid"] input{border-color:var(--accent);font-variant-numeric:tabular-nums}
+.history-ui [data-record]{padding:0;margin:0 0 1.4rem;border:none}
+.history-ui legend{float:none;width:auto;margin:0;padding:0;font-weight:600;color:var(--accent)}
+.history-ui [data-record]:only-of-type legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.history-ui .entry-group,.history-ui [data-final]{border-top:1px solid var(--edge);padding-top:1rem;margin-top:1.25rem}
+.history-ui h3{font-weight:600;line-height:1.5;color:var(--accent);margin-bottom:.9rem;font-size:1.04rem}
+.history-ui .fields,.history-ui .hist-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:end;gap:1.25rem 1.6rem;margin:1rem 0}
+.history-ui .fields label{margin:0;min-width:0;line-height:1.45}
+.history-ui .fields input:not([type=checkbox]),.history-ui select,.history-ui textarea,.history-ui input[type=file]{min-height:48px;width:100%;margin-top:.45rem}
+.history-ui .wide{grid-column:1/-1}
+.history-ui .tick{display:flex;align-items:center;gap:.7rem;padding:.75rem 0}
+.history-ui .tick input{flex:none;margin:0}
+.history-ui .inr{position:relative;display:block}
+.history-ui .inr>span{position:absolute;color:var(--accent);left:.95rem;bottom:.7rem;pointer-events:none}
+.history-ui .inr input{padding-left:2.2rem;font-weight:600;min-height:48px}
+.history-ui .actions,.history-ui button[type=submit]{margin-top:1.15rem}
+.history-ui .actions button{margin-top:0}
+.history-ui .hist-stats>div,.history-ui .review-row{padding:1.15rem;border-radius:1rem;background:var(--tint);overflow-wrap:anywhere}
+.history-ui .hist-stats strong{display:block;color:var(--accent);font-size:1.35rem}
+.history-ui .review-row{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:.6rem}
+.history-ui .review-row strong{width:100%}
+.history-ui .issue{border-left:3px solid var(--bad);padding:.7rem 1rem;color:var(--bad)}
+.history-ui .scroll{overflow:auto;max-height:32rem;margin-top:1rem;max-width:100%}
+.history-ui th,.history-ui td{white-space:nowrap;padding:.8rem}
+.history-ui .hist-sheet th{background:var(--sheet);position:sticky;top:0;z-index:2}
+.history-ui .hist-sheet th:first-child{left:0;z-index:3;max-width:11rem;white-space:normal;overflow-wrap:anywhere}
+.history-ui .hist-sheet thead th:first-child{z-index:4}
+.history-ui .hist-sheet input{width:8.4rem;margin:0}
+.history-ui .hist-sheet input:not(:placeholder-shown){border-color:var(--accent);background:var(--tint)}
+.history-ui dl{display:grid;grid-template-columns:minmax(6rem,1fr) 2fr;gap:.5rem 1rem;overflow-wrap:anywhere}
+.history-ui dd{margin:0}
+.history-ui dt,.history-ui small,.history-ui output{color:var(--muted)}
+@media(max-width:620px){.history-ui .history-tabs a{flex:1 1 40%;padding:.55rem .3rem;font-size:.875rem}.history-ui .actions button,.history-ui button[type=submit]{width:100%}.history-ui .fields{gap:1rem}.history-ui .hist-sheet th:first-child{max-width:6rem}.history-title svg{width:32px}.history-ui .hist-stats{grid-template-columns:1fr 1fr;gap:.6rem}.history-ui .hist-stats>div{padding:.8rem}.history-ui .hist-stats strong{font-size:1.05rem}}

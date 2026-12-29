@@ -1,0 +1,36 @@
+.my-loan,.loan-empty{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 8%,var(--sheet)),var(--sheet) 55%);overflow-wrap:anywhere}
+.my-loan{container-type:inline-size;padding:clamp(1rem,3vw,2rem);border-top:2px solid var(--accent)}
+.loan-head,.loan-payment,.repayment-meter{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem}
+.loan-head svg,.loan-empty svg,.repayment-meter span,.loan-numbers>div:first-child dd{color:var(--accent)}
+.loan-head small{display:inline;letter-spacing:.08em;text-transform:uppercase}
+.loan-head h3{font:600 1.6rem var(--display);margin:.3rem 0}
+.loan-status{padding:.35rem .95rem;border:1px solid currentColor;border-radius:2rem;color:var(--accent);font-weight:650}
+.loan-status[data-state=Completed]{background:#32956922;border-color:#329569}
+.loan-status[data-state=Overdue]{background:#dc684622;border-color:#dc6846}
+.loan-numbers,.loan-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1.25rem 0}
+.loan-numbers>div,.my-loan [data-repayment] label:has(input[type=radio]){background:color-mix(in srgb,var(--sheet) 80%,transparent);border:1px solid var(--edge);border-radius:1rem;padding:1rem}
+.my-loan dt{font-size:.85rem;font-weight:500}
+.my-loan dd{font-weight:650;margin:.25rem 0 0;font-variant-numeric:tabular-nums}
+.loan-numbers dd{font-size:clamp(1.05rem,2cqw,1.5rem)}
+.repayment-meter progress{flex-basis:100%;border-radius:1rem;overflow:hidden}
+.repayment-meter progress::-webkit-progress-value{background:var(--accent)}
+.repayment-meter progress::-webkit-progress-bar{background:var(--edge)}
+.loan-fold,.loan-payment{border-top:1px solid var(--edge);padding:.85rem 0}
+.loan-fold summary,.my-loan .panel>summary{font-weight:650;color:var(--accent);padding:.5rem 0}
+.loan-payment small{display:block;margin-top:.25rem}
+.loan-payment>div:last-child{text-align:right}
+.my-loan [data-repayment]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;min-width:0}
+.my-loan [data-repayment]>*{grid-column:1/-1}
+.my-loan [data-repayment] label:has(input[type=radio]){grid-column:auto;grid-row:2;display:flex;align-items:center;gap:.6rem;margin:0;min-height:5rem;font-weight:600}
+.my-loan [data-repayment] label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.my-loan [data-repayment] input[type=radio]{flex:none;accent-color:var(--accent)}
+.loan-empty{text-align:center;padding:2.5rem 1rem}
+@container(max-width:650px){
+.loan-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.loan-numbers>div{padding:.7rem}
+.loan-dates,.my-loan [data-repayment]{grid-template-columns:1fr}
+.loan-dates>div{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.my-loan [data-repayment] label:has(input[type=radio]){grid-row:auto;min-height:3rem}
+.loan-payment>div:last-child{text-align:left}
+}
+@container(max-width:270px){.loan-numbers{grid-template-columns:1fr}}

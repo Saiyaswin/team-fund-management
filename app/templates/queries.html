@@ -1,0 +1,39 @@
+{% macro start(action) %}
+<form class="edit" method="post" action="/api/v1/{{page}}/conversation">
+<input type="hidden" name="operation" value="{{action}}">
+{% if action!='new' %}<input type="hidden" name="thread" value="{{current_thread.id}}">
+<input type="hidden" name="latest" value="{{thread_messages[-1][0].id}}">{% endif %}
+{% endmacro %}
+{% macro compose(label) %}
+<label>Message<textarea name="message" rows="4" maxlength="1500" required></textarea></label>
+<small>Keep passwords, OTPs and bank credentials private.</small>
+<button type="submit">{{label}}</button></form>
+{% endmacro %}
+<div class="support">
+<section><h1>{{labels[page]}}</h1><span class="state">{{unread_count}} unread</span>
+{% if not staff_inbox %}<details {% if not current_thread and not threads %}open{% endif %}><summary>New query</summary>
+<p>Only you and current administrators can read this conversation.</p>
+{{start('new')}}<label>Category<select name="category" required>{% for item in categories %}<option>{{item}}</option>{% endfor %}</select></label>
+<label>Subject<input name="subject" required maxlength="120"></label>{{compose('Send query')}}</details>{% endif %}
+</section>
+<div class="support-columns"><section><h2>Conversations</h2>
+<form method="get" class="edit"><label>Search {{'member or ' if staff_inbox else ''}}subject<input name="q" type="search" maxlength="191" value="{{q}}"></label>
+{% for key,items in [('category',categories),('status',states)] %}<label>{{key|title}}<select name="{{key}}"><option value="">All</option>
+{% for item in items %}<option {% if request.query_params.get(key)==item %}selected{% endif %}>{{item}}</option>{% endfor %}</select></label>{% endfor %}
+<button type="submit">Filter</button></form>
+{% for t,first,last,unread in threads %}
+<a class="thread" href="/{{page}}?thread={{t.id}}#conversation" {% if t==current_thread %}aria-current="true"{% endif %}>
+{% if unread %}<strong>● Unread</strong>{% endif %}
+{% if staff_inbox %}<small>{{first}} {{last}} · #{{t.member}}</small>{% endif %}
+<strong>{{t.subject}}</strong><small>{{t.category}} · {{t.status}} · {{stamp(t.updated_at)}}</small></a>
+{% else %}<p>No conversations found.</p>{% endfor %}</section>
+<section id="conversation">{% if current_thread %}<small>{{current_thread.category}} · {{current_thread.status}}</small>
+<h2>{{current_thread.subject}}</h2>
+{% for m,first,last in thread_messages %}<article class="bubble {{'mine' if m.sender==user.id else ''}}">
+<strong>{{first}} {{last}} · {{'Member' if m.sender==current_thread.member else 'Administrator'}}</strong>
+<small>{{stamp(m.created_at)}}</small><p>{{m.body}}</p></article>{% endfor %}
+{% if current_thread.status!='Resolved' %}{{start('reply')}}{{compose('Send reply')}}{% endif %}
+<div class="actions">{{start('read')}}<button type="submit" class="outline">Mark read</button></form>
+{% if staff_inbox %}{% set action='reopen' if current_thread.status=='Resolved' else 'resolve' %}
+{{start(action)}}<button type="submit">{{action|title}}</button></form>{% endif %}</div>
+{% else %}<h2>Conversation history</h2><p>Select a conversation to read its messages.</p>{% endif %}</section></div></div>

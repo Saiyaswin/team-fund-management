@@ -1,0 +1,27 @@
+<section><h2>Transaction history</h2>
+<form method="get" class="statement-filters">
+<label>Search<input name="q" type="search" value="{{q}}" placeholder="Name, receipt or reference" maxlength="191"></label>
+{% for k,label in [('year','Year'),('period','Month'),('person','Person'),('event','Transaction type'),('method','Payment method'),('account','Account')] %}
+<label>{{label}}<select name="{{k}}"><option value="{{0 if k=='period' else ''}}">All</option>
+{% for v in ledger_choices[k]|sort(reverse=k=='year') %}<option value="{{v}}" {% if request.query_params.get(k)==v %}selected{% endif %}>{{months[v|int-1] if k=='period' else v|replace('_',' ')}}</option>{% endfor %}</select></label>
+{% endfor %}<div class="actions"><button>Apply</button><a href="/ledger">Reset</a></div></form>
+<p>{{transactions|length}} transactions · Amounts are shown in rupees. Expand a receipt for its accounting entries.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Fund transactions">
+<table class="fund-table"><thead><tr><th>Person</th><th>Date</th><th>Event</th><th>Evidence</th><th>Method</th><th>Amount</th><th>Direction</th><th>From → To</th></tr></thead><tbody>
+{% for t in transactions %}{% set j=t.j %}
+<tr><th>{{t.person}}</th><td>{{j.business_date.strftime('%d %b %Y') if j.business_date else 'Not available'}}</td>
+<td>{{t.event}}<details><summary>TF-{{j.id}}</summary>
+<small>Recorded by #{{j.actor}}{% if j.parent %} · Related TF-{{j.parent}}{% endif %}</small>
+{% for l in t.parts %}<small>{{'Debit' if l.delta>0 else 'Credit'}} · {{l.account|replace('_',' ')}} · {{money(l.delta|abs)}}</small>{% endfor %}</details></td>
+<td>{% if t.reference %}{{t.reference}}{% elif not (t.proof or t.attachment or t.note or j.details.receipt or j.details.deposit_proof) %}Not available{% endif %}
+{% if t.note %}<details><summary>Recorded evidence</summary>{{t.note}}</details>{% endif %}
+{% if t.attachment %}<a href="/api/v1/records/evidence/{{t.attachment}}">Evidence</a>{% endif %}
+{% if t.proof %}<a href="/api/v1/sandbox/upi/{{t.proof}}/screenshot" target="_blank" rel="noopener">Payment proof</a>{% endif %}
+{% if j.details.deposit_proof %}<a href="/api/v1/sandbox/deposit/{{j.id}}/proof">Deposit proof</a>{% endif %}
+{% if j.details.receipt %}<a href="/api/v1/expenses/{{j.id}}/receipt">Expense receipt</a>{% endif %}
+{% if t.receipt %}<a href="/api/v1/member/receipts/{{j.id}}?person_id={{j.member}}">Receipt</a>{% endif %}</td>
+<td>{{t.method|replace('_',' ')}}</td><td><strong>{{money(j.amount|abs)}}</strong></td>
+<td><span class="flow" data-flow="{{t.direction}}">{{'↙' if t.direction=='Incoming' else '↗' if t.direction=='Outgoing' else '⇄'}} {{t.direction}}</span></td>
+<td>{{t.source|join(', ')|replace('_',' ')}} → {{t.destination|join(', ')|replace('_',' ')}}</td></tr>
+{% else %}<tr><td colspan="8">No matching transactions. Try a different period or clear the filters.</td></tr>{% endfor %}
+</tbody></table></div></section>

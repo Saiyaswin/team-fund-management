@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-dark><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{csrf}}"><title>Choose workspace · TeamFund</title>
+<script src="/static/appearance.js"></script>
+{% for sheet in ['vendor/bootstrap.min','workspace','divine','admin'] %}<link rel="stylesheet" href="/static/{{sheet}}.css">{% endfor %}
+<script defer src="/static/session.js"></script><script defer src="/static/team.js"></script><link rel="stylesheet" href="/static/chooser.css"></head>
+<body class="desk-app chooser" data-screen="workspace">
+{% from 'appearance.html' import lotus,themes,art %}
+<main><div class="choice-top"><div class="choice-brand">{{lotus()}} TeamFund</div>{{themes()}}</div>
+<section class="hero">{{art()}}<small>Primary administrator</small><h1>Welcome, {{user.first}}</h1><p>Choose your workspace. You can switch anytime from the sidebar.</p></section>
+<div id="notice" role="alert" hidden tabindex="-1"></div>
+<div class="workspace-options">
+{% for mode,title,desc in [('admin','Administrator','Manage members, verify payments and review the fund.'),('member','Member','View your personal contributions, receipts and loans.')] %}
+<form method="post" action="/api/v1/workspace"><input type="hidden" name="mode" value="{{mode}}">
+<button type="submit" class="outline workspace-card role-{{mode}}" aria-labelledby="{{mode}}-title {{mode}}-enter" aria-describedby="{{mode}}-description">
+  <svg class="petals" viewBox="-100 -38 142 138" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
+    {% for i in range(16) %}<path transform="rotate({{i*22.5}})" d="M0 0 Q-34 -52 0 -98 Q34 -52 0 0Z M0 0 Q-12 -36 0 -70 Q12 -36 0 0Z"/>{% endfor %}
+  </svg>
+  <span class="role-mark">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
+    {% if mode=='admin' %}<path d="M12 2 4 5v6c0 5 3.3 8.8 8 11 4.7-2.2 8-6 8-11V5Z M8.5 11.8l2.4 2.4 4.8-5"/>
+    {% else %}<circle cx="12" cy="7.5" r="4.25"/><path d="M4 21v-1a8 6 0 0 1 16 0v1Z"/>{% endif %}
+    </svg>
+  </span>
+  <strong id="{{mode}}-title">{{title}}</strong>
+  <span id="{{mode}}-description" class="role-description">{{desc}}</span>
+  <span class="enter" id="{{mode}}-enter">Enter workspace
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+  </span>
+</button></form>
+{% endfor %}</div>
+<form method="post" action="/api/v1/auth/logout"><button class="outline choice-exit" type="submit"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Sign out</button></form></main></body></html>

@@ -1,0 +1,19 @@
+{% macro summary(title,status,amount,principal,received,pending,rate,start,due,maturity,historical=false) %}
+{% set repaid=amount-principal %}
+<div class="loan-head">
+<div>{{icon('loans')}} <small>{{'Historical · Read only' if historical else 'Simulated loan'}}</small><h3>{{title}}</h3></div>
+<span class="loan-status" data-state="{{status}}">{{status|capitalize}}</span>
+</div>
+<dl class="loan-numbers">
+{% for label,value in [('Outstanding principal',money(principal)),('Original loan amount',money(amount)),('Principal repaid',money(repaid)),('Interest received',money(received)),('Pending interest',money(pending) if pending!=none else 'Not assessed'),('Recorded rate' if historical else 'Monthly interest rate',rate)] %}
+<div><dt>{{label}}</dt><dd>{{value}}</dd></div>
+{% endfor %}
+</dl>
+<div class="repayment-meter"><strong>Principal repayment</strong><span>{{repaid*100//amount}}%</span>
+<progress aria-label="Principal repaid" max="{{amount}}" value="{{repaid}}"></progress></div>
+<dl class="loan-dates">
+{% for label,value in [('Disbursed',start),('Next interest due',due),('Maturity',maturity)] %}
+<div><dt>{{label}}</dt><dd>{{value}}</dd></div>
+{% endfor %}
+</dl>
+{% endmacro %}
