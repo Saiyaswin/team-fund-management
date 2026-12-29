@@ -1,8 +1,0 @@
-/* Shared directory and privacy markup. Keep long names inside narrow screens. */
-.desk-app :is(.directory-list,.sharing-grid){display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr))}
-.desk-app :is(.directory-card,.sharing-card,.directory-person,.sharing-card form){min-width:0;overflow-wrap:anywhere}
-.desk-app :is(.directory-heading,.directory-person,.sharing-badge,.privacy-note){display:flex;align-items:center;gap:.6rem;margin-bottom:.75rem}
-.desk-app .directory-heading{justify-content:space-between}
-.desk-app :is(.directory-person,.privacy-note,.sharing-badge) svg{flex:none;width:1.3rem;height:1.3rem}
-.desk-app .sharing-card :is(select,fieldset,button){max-width:100%;min-width:0}
-.desk-app .directory-card .activity-label{display:block;margin-top:.5rem;color:var(--muted)}
