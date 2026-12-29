@@ -1,0 +1,41 @@
+.member-panels,.cycle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin:1rem 0}
+.member-panels article,.notice-card,.cycle-choice,.cycle-off,.loan-panel [data-repayment] label:has(input[type=radio]){
+  min-width:0;padding:1rem;border:1px solid var(--edge);border-radius:1rem;overflow-wrap:anywhere;
+  background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent)}
+.member-panels article{display:grid;gap:.65rem;align-content:start}
+.member-panels strong,.member-panels svg,.notice-card svg,.month-picker>strong{color:var(--accent)}
+.member-panels strong{font-size:1.15rem}
+.member-panels .actions a{padding:.65rem .9rem;border:1px solid var(--edge);border-radius:.7rem;text-decoration:none}
+.notice-card{display:flex;align-items:center;gap:.85rem;margin-bottom:.8rem;flex-wrap:wrap}
+.notice-card>div{flex:1 1 14rem;min-width:0}
+.notice-card p{margin:.3rem 0}
+.notice-card.unread{border-inline-start:4px solid var(--accent)}
+.loan-panel progress{width:100%;height:.8rem;accent-color:var(--accent)}
+.loan-panel h3{margin-top:.9rem}
+.loan-panel [data-repayment] label:has(input:checked),.cycle-choice.chosen{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.loan-panel [data-repayment] label:has(input[type=radio]){cursor:pointer;margin-block:.6rem}
+.loan-panel h4~p{padding:.8rem;border-bottom:1px solid var(--edge)}
+.month-picker{grid-column:1/-1;min-width:0;width:100%;container-type:inline-size}
+.month-picker>label{max-width:16rem}
+.month-picker .cycle-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.month-picker .cycle-choice:not([hidden]){display:flex;flex-direction:column;justify-content:space-between;gap:.6rem}
+.month-picker [hidden]{display:none!important}
+.month-picker .cycle-choice input[type=number]{width:100%;min-width:0;max-width:100%}
+.month-picker .cycle-choice button{width:100%;font-size:.85rem;padding:.45rem;white-space:normal}
+.month-picker .cycle-choice:not(.chosen) button{background:transparent;color:var(--accent);border:1px solid var(--edge)}
+.month-picker .cycle-off{opacity:.78}
+.month-picker .cycle-off small{display:block;margin-top:.6rem}
+#content .advance-months:has(.month-picker){display:block;min-width:0;grid-column:1/-1;width:100%}
+@container(max-width:680px){.month-picker .cycle-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.month-picker .cycle-grid>div{padding:.6rem;font-size:.9rem}}
+@container(max-width:245px){.month-picker .cycle-grid{grid-template-columns:1fr}}
+[data-screen=register-year] .scroll td strong{display:block;white-space:nowrap;color:var(--accent)}
+[data-screen=register-year] .scroll td{min-width:8.5rem}
+[data-screen=teampay] main :is(canvas,img),[data-screen=loans] main :is(canvas,img){max-width:100%;height:auto}
+@media(prefers-reduced-motion:no-preference){.cycle-choice,.loan-panel,.member-panels article{transition:border-color .2s,background-color .2s}.member-panels article:hover,.loan-panel:hover{border-color:var(--accent)}}
+@media(max-width:768px){
+.desk-app main :is(section,form,fieldset,label,.panel,details,.filters>*,.actions>*){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.desk-app main :is(input:not([type=radio],[type=checkbox]),select,button){min-height:44px;min-width:0;max-width:100%}
+.desk-app main .scroll{overflow-x:auto;max-width:100%}
+.desk-app main .actions{flex-wrap:wrap}
+.desk-app main button{white-space:normal}
+}

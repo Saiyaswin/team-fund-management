@@ -1,0 +1,8 @@
+{% for n in messages %}
+{% if loop.changed(n.time.date()) %}<h2>{{n.time.strftime('%d %B %Y')}}</h2>{% endif %}
+<article class="notice-card" data-notice="{{n.key}}">
+{{icon('loans' if 'loan' in n.text|lower else 'payments' if 'payment' in n.text|lower else 'notifications')}}
+<div><small>{{n.time.strftime('%I:%M %p IST')}}</small><p>{{n.text}}</p></div>
+<button type="button" class="outline">Mark read</button></article>
+{% else %}<section>{{icon('notifications')}}<h2>You're all caught up</h2><p>New updates will appear here.</p></section>{% endfor %}
+{% if messages %}<small>Read status is saved in this browser.</small>{% endif %}

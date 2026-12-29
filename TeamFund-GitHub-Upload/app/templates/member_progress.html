@@ -1,0 +1,48 @@
+{% macro years(name,selected) %}
+<label>Year<select name="{{name}}" aria-label="{{ {'progress_year':'Monthly progress','annual_year':'Yearly progress','performance_year':'Performance'}[name] }} year">
+{% for y in overview.years %}<option value="{{y}}" {% if y==selected %}selected{% endif %}>{{y}}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+{% macro progress(title,stats,monthly_chart) %}
+<div class="progress-panel">
+<h3>{{title}}</h3>
+<div class="chart-pickers">
+{% if monthly_chart %}
+<label>Month<select name="progress_month">{% for month in overview.names %}<option value="{{loop.index}}" {% if loop.index==overview.month %}selected{% endif %}>{{month}}</option>{% endfor %}</select></label>
+{{years('progress_year',overview.month_year)}}
+{% else %}{{years('annual_year',overview.annual_year)}}{% endif %}
+</div>
+{% if stats.due %}
+<div class="progress-ring">
+<canvas data-ring data-collected="{{stats.paid}}" data-remaining="{{stats.pending}}" role="img" aria-label="{{title}} · {{stats.percent}}% paid"></canvas>
+<div><strong>{{stats.percent}}%</strong><small>Paid</small></div>
+</div>
+<dl class="overview-breakdown">
+<dt><i></i>Paid · {{stats.percent}}%</dt><dd>{{money(stats.paid)}}</dd>
+<dt><i class="remaining"></i>Pending · {{stats.unpaid}}%</dt><dd>{{money(stats.pending)}}</dd>
+<dt>Total expected</dt><dd>{{money(stats.due)}}</dd>
+</dl>
+{% else %}<p class="overview-empty">No eligible contributions are due for this period.</p>{% endif %}
+</div>
+{% endmacro %}
+<form id="member-progress" data-current="{{overview.today.month}}" method="get" action="/member#member-progress">
+<section><h2>Contribution Progress</h2>
+<div class="progress-pair">{{progress("Monthly",overview.monthly,true)}}{{progress("Yearly",overview.annual,false)}}</div>
+</section>
+<section id="performance">
+<div class="performance-title"><h2>Monthly Contribution Performance</h2>{{years("performance_year",overview.performance_year)}}</div>
+{% if overview.bars|sum(attribute='eligible') %}
+<div class="performance-plot"><canvas id="performance-chart" role="img" aria-label="Members fully paid each month. Counts available in the table below."></canvas></div>
+<p>Fully paid members · A dot means zero paid. A dash means no eligible dues.</p>
+<details><summary>Monthly counts</summary><div class="scroll"><table><thead><tr><th>Month</th><th>Fully paid</th><th>Eligible</th></tr></thead><tbody>
+{% for item in overview.bars %}<tr data-count="{{item.full}}" data-eligible="{{item.eligible}}"><th>{{overview.names[loop.index0]}}</th><td>{{item.full if item.eligible else '—'}}</td><td>{{item.eligible or '—'}}</td></tr>{% endfor %}
+</tbody></table></div></details>
+{% else %}<p class="overview-empty">No eligible contributions are due for this year.</p>{% endif %}
+</section><noscript><button>Apply selections</button></noscript></form>
+<section id="champions"><h2>Monthly Contribution Champions</h2>
+{% if overview.champions %}<div class="progress-pair">
+{% for name in overview.champions %}
+<div class="champion"><span aria-hidden="true">{{'🥇' if loop.first else '🥈'}}</span>
+<div><small>{{'First' if loop.first else 'Second'}} contributor of {{overview.today.strftime('%B')}}</small><strong>{{name}}</strong></div></div>
+{% endfor %}</div>
+{% else %}<p>Be among the first contributors this month!</p>{% endif %}</section>
