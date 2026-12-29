@@ -51,7 +51,7 @@ def seal(stream, output):
     return digest.digest()
 
 
-def verify(path):
+def verify(path, *, teamfund=False):
     """Read back and authenticate the entire file, never emit database data."""
     with path.open("rb") as f:
         head = f.read(12)
@@ -71,6 +71,10 @@ def verify(path):
         markers = {b"USE " + bytes([96]) + b"mysql" + bytes([96]),
                    b"INSERT INTO " + bytes([96]) + b"user" + bytes([96]),
                    b"CREATE TABLE " + bytes([96]) + b"db" + bytes([96])}
+        if teamfund:
+            markers = {b"USE `teamfund_dev`", b"USE `teamfund_test`"}
+            for table in (b"users", b"audit_events", b"journals", b"journal_lines"):
+                markers.add(b"CREATE TABLE `" + table + b"`")
         while remaining > 0:
             block = f.read(min(CHUNK, remaining))
             if not block:
@@ -87,7 +91,7 @@ def verify(path):
         return digest.digest()
 
 
-def backup():
+def backup(*, teamfund=False):
     der = ssl.PEM_cert_to_DER_cert(CA.read_text(encoding="ascii"))
     if hashlib.sha256(der).hexdigest() != "9f96e999f50b9175553b5526bad3dd0812518ae75ff1c2b80e9cc374e1f6ab07":
         raise ValueError("CA changed")
@@ -97,6 +101,10 @@ def backup():
             "--user=root", "--password", "--all-databases", "--single-transaction",
             "--quick", "--routines", "--events", "--triggers", "--hex-blob",
             "--set-gtid-purged=OFF", "--default-character-set=utf8mb4", "--dump-date"]
+    if teamfund:
+        path = path.with_name("teamfund-" + path.name)
+        args.remove("--all-databases")
+        args.extend(["--no-tablespaces", "--databases", "teamfund_dev", "teamfund_test"])
     env = dict(os.environ)
     env.pop("MYSQL_PWD", None)
     env["MYSQL_TEST_LOGIN_FILE"] = str(path.with_suffix(".no-login"))
@@ -112,7 +120,7 @@ def backup():
                 raise RuntimeError("mysqldump failed")
         output.flush()
         os.fsync(output.fileno())
-    if verify(path) != checksum:
+    if verify(path, teamfund=teamfund) != checksum:
         raise ValueError("Read-back failed")
     destination = path.with_suffix(".tfbackup")
     path.rename(destination)
@@ -122,8 +130,11 @@ def backup():
 if __name__ == "__main__":
     try:
         if len(sys.argv) == 2 and sys.argv[1].endswith(".tfbackup"):
-            verify(Path(sys.argv[1]))
+            path = Path(sys.argv[1])
+            verify(path, teamfund=path.name.startswith("teamfund-mysql80-"))
             print("Verified")
+        elif sys.argv[1:] == ["--teamfund"]:
+            backup(teamfund=True)
         elif len(sys.argv) == 1:
             backup()
         else:

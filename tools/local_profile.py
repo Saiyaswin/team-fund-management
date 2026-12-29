@@ -22,7 +22,7 @@ def profile_text(env, role, password):
     schema, user = TARGETS[env, role]
     secret = base64.b64encode(protect(password.encode("utf-8"))).decode("ascii")
     return (f"APP_ENV={env}\nDB_ENABLED=true\nSYNTHETIC_DATA_ONLY=true\n"
-            "LOCAL_TLS_EXCEPTION=true\nDB_HOST=127.0.0.1\nDB_PORT=3306\n"
+            "LOCAL_TLS_EXCEPTION=false\nDB_HOST=127.0.0.1\nDB_PORT=3307\n"
             f"DB_NAME={schema}\nDB_USER={user}\nDB_PASSWORD_DPAPI={secret}\n")
 
 
@@ -57,6 +57,21 @@ def load_upi_approval():
     return None
 
 
+def session_key():
+    import secrets
+    path=Path(os.environ["LOCALAPPDATA"])/"TeamFund"/"session-key.dpapi"
+    if path.resolve()!=path:
+        raise RuntimeError("Unexpected signing key location")
+    path.parent.mkdir(parents=True,exist_ok=True)
+    if not path.exists():
+        with path.open("xb") as stream:
+            stream.write(protect(secrets.token_bytes(48)))
+    key=protect(path.read_bytes(),decrypt=True)
+    if len(key)!=48:
+        raise RuntimeError("Invalid local session key")
+    return key
+
+
 def serve(*, local_inbox=False):
     import uvicorn
     settings = load_profile("development", "web")
@@ -70,6 +85,7 @@ def serve(*, local_inbox=False):
     upi.APPROVED_RECEIVER=load_upi_approval()
     from app.modules.finance import loan_lab
     app=create_app(settings)
+    app.state.security.key=session_key()
     path=Path(os.environ["LOCALAPPDATA"])/"TeamFund"/"loan-sandbox.sqlite3"
     if path.is_symlink():
         raise RuntimeError("Unexpected sandbox path")

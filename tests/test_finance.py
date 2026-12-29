@@ -52,7 +52,7 @@ def collect(team,method="CASH"):
 def test_pages_and_denials(team):
     p,c,uid,items=team
     for path in ("teampay","ledger","loans","voting","expenses"):
-        assert p.get("/"+path).status_code==200
+        assert p.get("/"+path).status_code==(403 if path=="voting" else 200)
         assert c.get("/"+path).status_code==(403 if path in ("ledger","expenses") else 200)
     send(c,"order",403,method="CASH",items=items,amount=20000,ref="ONE")
     send(c,"order",403,member=1,method="UPI",items=items,amount=20000,ref="ONE")
@@ -135,10 +135,12 @@ def test_loan_gates_and_repayment(team,api,monkeypatch):
         ledger.post(db,db.get(User,1),"fixture","funding","SIM:FUNDING",ledger.today(),
                     {"cash":180000,"contributions":-180000},{})
     send(c,"request",amount=100000,days=30,purpose="Private purpose",note="Synthetic",accepted_rate_bps=500,accept_rate="confirmed")
+    assert write(p,"workspace",mode="member").status_code==200
     assert "Private purpose" not in p.get("/voting").text
     send(c,"vote",409,target=1,choice="approve")
     send(p,"vote",target=1,choice="approve")
     send(p,"vote",409,target=1,choice="approve")
+    assert write(p,"workspace",mode="admin").status_code==200
     send(p,"decide",409,target=1,choice="approve")
     send(p,"disburse",409,target=1,ref="PAY",asset="cash")
     at=now()+timedelta(hours=2)

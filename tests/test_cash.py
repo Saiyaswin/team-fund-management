@@ -53,7 +53,12 @@ def test_cash_monthly(api,team):
     path=result.json()["next"]
     assert "Cash receipt" in p.get(path).text and c.get(path).status_code==403
     assert "Cash voucher" in c.get("/teampay").text and "Cash payment received" in c.get("/notifications").text
-    assert "Cash receipts by date received" in c.get("/history").text
+    activity=c.get("/history?method=CASH").text
+    assert activity.count('class="pay-entry"')==2 and "149.75" in activity and "50.25" in activity
+    annual=c.get("/register-year").text
+    assert "Completed "+ledger.today().strftime("%d-%b-%Y") in annual and "2 transactions" in annual
+    monthly=c.get("/payments").text
+    assert monthly.count("Download receipt")==2 and "200.00 of" in monthly
     with transaction(api.state.engine) as db:
         assert db.scalar(select(reminders.Delivery).where(reminders.Delivery.obligation==key)).state=="cancelled"
         bal=ledger.balances(db)
@@ -79,6 +84,10 @@ def test_cash_advance(api,december,monkeypatch):
         assert db.scalar(select(Split)).method=="CASH advance"
         assert fund.history(db,uid)[0]["pending"]==10000
         assert ledger.balances(db)["available"]==10000
+    activity=c.get("/history").text
+    assert activity.count('class="pay-entry"')==1 and "Partially allocated" in activity
+    assert "Partially allocated" in c.get(f"/payments?ay={key.year-1}&period=12").text
+    assert "No advances" in c.get(f"/payments?ay={key.year}&period=1").text
 
 
 def test_cash_loan_appointed(api,monkeypatch):
@@ -183,11 +192,14 @@ def test_cash_register_transfer(api,december,monkeypatch):
     send(c,"deposit",403,**deposit)
     send(p,"deposit",409,**dict(deposit,receiver=9))
     send(p,"deposit",**deposit)
+    transfer=p.get("/ledger?event=Cash+to+Bank+Transfer").text
+    assert "Internal transfer" in transfer and "BANK-100" in transfer
+    assert "Incoming" not in transfer.split('class="fund-table"')[1].split("</table>")[0]
     send(p,"deposit",409,**dict(deposit,rupees="10"))
     send(p,"deposit",409,**dict(deposit,ref="OTHER"))
     with transaction(api.state.engine) as db:
         assert reports.build(db,None,True,True,"cash",key.year-1,12)[-1][-1]==20000
-        assert "Advance credit" in reports.register(db,key.year,uid)[1][1]
+        assert "Advance credit" in reports.build(db,db.get(ledger.User,uid),False,False,"register",key.year,1)[1][1]
         bal=ledger.balances(db)
         assert bal["cash"]==8000 and bal["bank"]==12000 and bal["available"]==0
         assert reports.build(db,None,True,True,"transfers",key.year-1,12)[1][3:5]==[-12000,12000]

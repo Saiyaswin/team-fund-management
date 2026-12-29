@@ -14,6 +14,7 @@ class Profile(Base):
     __table_args__ = (Index("uq_profiles_user_id", "user_id", unique=True), MYSQL)
     user_id: Mapped[int] = reference()
     age: Mapped[int | None] = mapped_column(SMALLINT(unsigned=True))
+    gender: Mapped[str | None] = mapped_column(String(24))
     address: Mapped[str | None] = mapped_column(Text)
 
 

@@ -2,7 +2,7 @@ from typing import Literal
 from pydantic import Field, field_validator
 from sqlalchemy import and_, case, delete, func, or_, select
 
-from app.modules.identity.inputs import Input, Registration
+from app.modules.identity.inputs import Input, Registration, Gender
 from app.modules.identity.models import User
 from app.modules.identity.auth_models import Profile
 from app.modules.identity.service import ACTIVE, audit
@@ -12,7 +12,7 @@ from app.modules.finance.feed import Allocation as Settlement
 from app.modules.contributions.service import IST, money
 from .models import Rule, Recipient
 
-FIELDS = dict(contact="Contact information (name, email and phone)", status="Monthly payment status and contribution activity",
+FIELDS = dict(joined="Original team joining date", contact="Contact information (name, email and phone)", status="Monthly payment status and contribution activity",
               dates="Payment dates", total="Total contributions", pending="Pending contributions",
               methods="Payment methods", loans="Loan details", repayments="Loan repayments",
               history="Transaction history")
@@ -25,6 +25,8 @@ def require_member(db, uid):
 
 
 class Edit(Input):
+    gender: Gender | None = None
+    blank_gender = field_validator("gender",mode="before")(lambda v: None if v=="" else v)
     first: str = Field(min_length=1, max_length=191)
     last: str = Field(min_length=1, max_length=191)
     age: int | None = Field(default=None, ge=1, le=130)
@@ -45,6 +47,8 @@ def edit(db, actor, data):
     if profile is None:
         profile = Profile(user_id=actor.id)
         db.add(profile)
+    if "gender" in data.model_fields_set:
+        profile.gender=data.gender
     profile.age, profile.address = data.age, data.address
     audit(db, "profile.edit", actor, actor.id)
 
@@ -71,7 +75,7 @@ def share(db, actor, data):
 
 def preferences(db, uid):
     require_member(db, uid)
-    rules = {field: dict(audience="all", viewers=[]) for field in FIELDS}
+    rules = {field: dict(audience="private" if field=="joined" else "all", viewers=[]) for field in FIELDS}
     for r in db.scalars(select(Rule).where(Rule.owner == uid, Rule.field.in_(FIELDS))):
         rules[r.field] = dict(audience=r.audience, viewers=list(db.scalars(
             select(Recipient.viewer).where(Recipient.rule_id == r.id))))
@@ -105,6 +109,10 @@ def directory(db, viewer, q="", scope="all", uid=None):
     if uid is not None:
         return rows
     from .activity import classify
+    from .overview import joining_dates
+    dates=joining_dates(db,viewer)
+    for row in rows:
+        row["joined"]=dates.get(row["id"])
     return classify(db,rows,scope)
 
 
@@ -117,6 +125,11 @@ def details(db, viewer, uid):
     if uid != viewer:
         fields.difference_update(db.scalars(select(Rule.field).where(Rule.owner == uid, hidden(viewer))))
     info = {}
+    if "joined" in fields:
+        from .overview import joining_dates
+        joined=joining_dates(db,viewer).get(uid)
+        if joined:
+            info["joined"]=[joined.strftime("%d %B %Y")]
     if fields & {"total", "pending", "status"}:
         paid = func.coalesce(func.sum(Settlement.amount), 0)
         lines = (select(Cycle.month.label("period"), Obligation.due, paid.label("paid"))

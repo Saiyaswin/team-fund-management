@@ -105,6 +105,19 @@ def context(db,user,admin,name):
                     message="Testing mode · "+message[:1].upper()+message[1:]
                 messages.append(message)
             result["alerts"]=reminders(db,user.id)+messages
+    if name=="notifications":
+        lab=bool(db.info.get("loan_lab"))
+        entries=db.scalars(select(Notice).where(Notice.recipient==user.id)
+                           .order_by(Notice.created_at.desc(),Notice.id.desc()))
+        result["messages"]=[]
+        for n in entries:
+            if n.event_key.startswith("interest:") and n.message not in result["alerts"]:
+                continue
+            message=n.message
+            if lab and not message.startswith("Testing mode"):
+                message="Testing mode "+message.removeprefix("Sandbox ")
+            result["messages"].append(dict(time=n.created_at.astimezone(IST),text=message,
+                key=("lab" if lab else "fund")+str(n.id)))
     if name=="teampay":
         result.update(upi.context(db,user))
         stmt=select(Order).outerjoin(Journal,Order.id==Journal.order_id).where(Journal.id.is_(None),Order.method.not_in(("DIRECT_UPI","CASH_CLAIM")))
@@ -120,7 +133,7 @@ def context(db,user,admin,name):
         result["splits"]={j.id:db.scalars(select(Split).where(Split.journal==j.id)).all()
                           for j in result["receipts"]}
     if name=="expenses":
-        result.update(expenses=db.scalars(select(Journal).where(Journal.kind.in_(("expense","expense reversal")))
+        result.update(expenses=db.scalars(select(Journal).where(Journal.kind.in_(("expense","expense reversal","history expense","history expense reversal")))
                                            .order_by(Journal.id.desc())).all(),
                       reviews=db.scalars(select(Review)).all())
     if name=="ledger":

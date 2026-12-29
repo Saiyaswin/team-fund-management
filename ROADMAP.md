@@ -19,3 +19,39 @@ Complete in order. Record evidence and request approval before each next phase. 
 | 13. Reports and analytics | All 13 reports in requirement 15, PDF and XLSX | Reconcile filtered totals with ledger and obligations, verify privacy at generation and download |
 | 14. Security and integration testing | Pytest suite, browser tests, recovery rehearsal and security review | Denial, concurrency, replay and restore checks pass. Resolve release-blocking findings and document residual risks |
 | 15. Online deployment | Approved Docker services, Nginx, HTTPS, monitoring, backup and rollback runbooks | Migrate to supported security-patched MySQL and pass target compatibility, restore and rollback checks before production. Owner authorizes release, smoke checks pass, single scheduler verified and unapproved integrations remain off |
+
+## Coordinated historical records and donations gate
+
+Before release, reconcile manual and XLSX entries against the same synthetic ledger, including overlapping opening balances, concurrent retries, reversals, denied reads and exports, and zero historical notifications. Verify January 2027 issuance independently. Check both dashboards and exports against finalized totals.
+
+## Local verification at 0011
+
+Local cutover and regression checks completed. Before release, verify a sanitized real workbook layout, rehearse recovery of the populated target on a separate server and run competing historical confirmation requests. Live lending, background scheduling and external deployment remain disabled.
+
+## Overview and persistent sessions gate
+
+The local 0012 gate includes real browser reopen, aggregate and privacy tests, MySQL procedure denial and responsive chart checks. Production deployment remains a separate approval. Test the production signing-key lifecycle and multi-device renewal before release.
+
+## Member statements gate
+
+Member payment cards, advance details, transaction history and the unified Annual Reports view are implemented locally at revision 0012. Live lending, scheduler activation and deployment remain outside this phase.
+
+## Member tools gate
+
+Member experience updates, private profile defaults, lifetime income summary and dated annual allocations implemented locally. Notification read markers stay in the browser. Live lending, scheduler and public deployment remain disabled.
+
+## Administrator workspace gate
+
+Primary workspace selection, personal-mode enforcement, administrative statements, register downloads, grouped ledger and shared responsive styling implemented locally at 0013. TeamPay processing and lending rules remain unchanged.
+
+## Local prelaunch checkpoint ? v1.0-prelaunch
+
+Member and administrator workspaces are checkpointed for local development at schema revision 0013. The latest regression and responsive checks are recorded in PROGRESS.md. Keep the encrypted database backup separate from the source tag. Public deployment, scheduled reminders and live lending remain gated on separate review and approval.
+
+## Revision 0014 local update
+
+Historical entry, workspace separation and private support are available locally. Live lending, automatic scheduling and public deployment remain gated.
+
+## Pre-deployment QA, 29 December 2026
+
+Pre-deployment audit completed locally. Release is blocked pending isolated Linux build, reviewed least-privilege and definer grants, HTTPS, protected evidence storage, restore and remaining interaction checks. No public deployment or scheduling approval. See QA_REPORT.md.

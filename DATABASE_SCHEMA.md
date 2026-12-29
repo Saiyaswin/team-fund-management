@@ -277,3 +277,35 @@ Existing tokens store email-otp-v1 keyed SHA-256 digests bound to account, email
 ## Cash reviews (0008)
 
 cash_submissions links one immutable payment_orders snapshot to the named cash recipient, payment date and remarks. The web role can select and insert, with updates limited to status, reviewer, reviewed_at and reason. No delete. Downgrade requires an empty table. Approved claims reuse the unique journal order link. Deposit proof is encrypted in journal metadata.
+
+## Historical records design review at 0009
+
+Use users.created_at, verified_at and approval evidence separately. Successful website login is evidenced by audit_events with action login, entity users and actor equal to entity_id. Use the earliest qualifying event after verification and approval. Expiring sessions cannot establish first login. Preserve journals.business_date separately from posted_at.
+
+Existing import_batches and import_rows store encrypted evidence and duplicate keys. Confirmation alone establishes neither an identity link nor a posted allocation. Membership periods, reviewed mappings, original loan terms, repayment splits and journal links still require a reviewed persistence design. No DDL applied in this review.
+
+## Implemented historical data model
+
+Revision 0010 adds historical_records with immutable unique source IDs, an optional unique journal link, actor, member, UTC entry time and encrypted original values. The historical_logins view derives first successful login after verification and approval. Encrypted import_batches hold reviewed draft content, actor and digest. Audit events and linked reverse or replacement records preserve prior values. Journal lines use separate donations, other_income, opening and unallocated accounts.
+
+Revision 0011 projects contribution eligibility into historical_periods. A period references a history source and member with inclusive start and last months. A cancellation links to its original period. The cycle procedure returns only eligibility. No direct runtime grants are required on these objects. Populated history requires protected restore planning before downgrade.
+
+## History interface at 0011
+
+No schema, grants or routine changes. Encrypted record payloads may include an attachment digest. On the Windows launcher, encrypted files are stored below %LOCALAPPDATA%\TeamFund\HistoryEvidence in separate schema directories. Recovery requires both the evidence directory and the original DPAPI context.
+
+## Revision 0012
+
+The singleton member_overview stores team_name and the historical summary. Web identities have no table access. Session-checked overview_read returns the name and aggregate months. overview_dates applies contact, status and opt-in joined sharing. overview_champions returns up to two qualifying names for the current IST month. overview_name and overview_publish require a primary seat. Team-name changes write an audit event. No financial or session table was altered. A downgrade drops the derived summary and configured team name. Preserve a backup before downgrade.
+
+## Member payment views
+
+The member payment, history and annual reporting changes read revision 0012. No new tables, grants, procedures or data conversion are required.
+
+## Revision 0013
+
+Add nullable profiles.gender VARCHAR(24) without a backfill. The application validates the four choices. Existing profile privileges are extended only with UPDATE(gender) on each matching web identity. No changes to financial tables or session-checked procedures. Downgrade only on an empty test column or after preserving new profile data.
+
+## Revision 0014 local update
+
+Add member_queries for ownership, subject, category and status, query_messages for immutable messages and query_reads for the latest message per unique thread and reader. Grant each web identity SELECT and INSERT on these three tables in its own schema and UPDATE only on member_queries(status,updated_at) and query_reads(latest). No financial DDL. Downgrade only online on empty disposable test tables.

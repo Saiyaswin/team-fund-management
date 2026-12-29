@@ -18,3 +18,15 @@
 **/*.db
 **/secrets/
 **/private/
+**/*.dpapi
+**/*.tfbackup*
+**/*.sqlite*
+**/*.msg
+**/*.age
+**/*.jsonl
+**/*.p12
+**/backups/
+**/receipts/
+**/uploads/
+**/evidence/
+**/attachments/

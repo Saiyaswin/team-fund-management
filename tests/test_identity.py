@@ -77,7 +77,11 @@ def identity(index):
 
 def login(c, data):
     c.test_key=data["password"]
-    return post(c,"login", {k:data[k] for k in ("email","password")})
+    result=post(c,"login", {k:data[k] for k in ("email","password")})
+    if result.status_code==200 and result.json().get("next")=="/workspace":
+        assert c.post("/api/v1/workspace",json={"mode":"admin"},
+                      headers={"X-CSRF-Token":c.cookies["__Host-csrf"]}).status_code==200
+    return result
 
 
 def verified(api, c, data):

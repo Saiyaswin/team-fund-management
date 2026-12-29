@@ -26,7 +26,7 @@ def offline(monkeypatch):
 
 def configured(**kwargs):
     return Settings(**(dict(app_env="development", db_enabled=True, synthetic_data_only=True,
-                            db_host="127.0.0.1", db_port=3306, db_user="teamfund_app",
+                            db_host="127.0.0.1", db_port=3307, db_user="teamfund_app",
                             db_name="teamfund_dev", db_password="dummy-only") | kwargs))
 
 
@@ -59,7 +59,7 @@ def test_readiness_redaction_and_recovery():
 @pytest.mark.parametrize("changes", [
     {"app_env": env, "local_tls_exception": True}
     for env in ("production", "ci", "staging", "remote", "other")
-] + [{"db_port": 3307}, {"db_host": "localhost"}, {"db_host": "0.0.0.0"},
+] + [{"db_port": 3306}, {"db_host": "localhost"}, {"db_host": "0.0.0.0"},
      {"synthetic_data_only": False}, {"db_password": ""}, {"live_payments_enabled": True},
      {"live_lending_enabled": True}, {"db_name": "teamfund_test"},
      {"db_user": "teamfund_migrator"}, {"db_user": "root"}])
@@ -96,7 +96,11 @@ def test_tls_policy(monkeypatch, exception):
     monkeypatch.setattr(ssl, "PEM_cert_to_DER_cert", lambda _: b"dummy")
     monkeypatch.setattr(engine, "CA_SHA256", engine.hashlib.sha256(b"dummy").hexdigest())
     engine.CA_PATH.read_text.return_value = "-----BEGIN CERTIFICATE-----"
-    settings = configured(local_tls_exception=exception)
+    if exception:
+        with pytest.raises(ValueError):
+            configured(local_tls_exception=True)
+        return
+    settings = configured()
     ctx = engine.tls_context(settings)
     assert ctx.verify_mode == ssl.CERT_REQUIRED
     assert ctx.check_hostname == (not exception)
@@ -114,7 +118,7 @@ def test_wrong_ca(tmp_path, monkeypatch):
         engine.build_engine(configured())
 
 
-@pytest.mark.parametrize("addr", [("127.0.0.1", 3306), ("192.0.2.1", 3306)])
+@pytest.mark.parametrize("addr", [("127.0.0.1", 3307), ("192.0.2.1", 3307)])
 def test_reject_peer_before_auth(monkeypatch, addr):
     peer = MagicMock()
     peer.getpeername.return_value = addr
@@ -128,11 +132,11 @@ def test_reject_peer_before_auth(monkeypatch, addr):
 def test_session():
     db = MagicMock()
     cursor = db.cursor.return_value.__enter__.return_value
-    row = ("teamfund_app@127.0.0.1", "teamfund_dev", 3306, "NONE",
-           "STRICT_TRANS_TABLES", "+00:00", "8.0.32")
+    row = ("teamfund_app@127.0.0.1", "teamfund_dev", 3307, "NONE",
+           "STRICT_TRANS_TABLES", "+00:00", "8.4.13")
     cursor.fetchone.side_effect = [row, ("Ssl_cipher", "TLS_AES_256_GCM_SHA384")]
     engine.check_session(db, configured())
-    for index, value in enumerate(("root@localhost", "teamfund_test", 3307, "admin", "", "SYSTEM", "8.0.31")):
+    for index, value in enumerate(("root@localhost", "teamfund_test", 3306, "admin", "", "SYSTEM", "8.0.31")):
         cursor.fetchone.side_effect = [row[:index] + (value,) + row[index+1:]]
         with pytest.raises(RuntimeError):
             engine.check_session(db, configured())

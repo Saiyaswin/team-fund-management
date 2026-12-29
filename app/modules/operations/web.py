@@ -10,7 +10,7 @@ from app.modules.identity.security import Denied
 from app.modules.finance.ledger import lock
 from app.modules.finance.web import primary
 from app.modules.contributions.service import MANAGE
-from . import reminders, reports, archive, documents
+from . import reminders, reports, archive, documents, history
 from .models import Batch,Delivery
 
 
@@ -34,7 +34,9 @@ def context(db,user,admin,name,batch):
         if not admin:
             raise Denied()
         selected=db.get(Batch,batch) if batch else None
-        return dict(batches=db.scalars(select(Batch).order_by(Batch.id.desc())).all(),
+        if selected and isinstance(archive.read(db,selected),dict):
+            raise Denied(409,"Use Historical Records to review this draft.")
+        return dict(batches=[b for b in db.scalars(select(Batch).order_by(Batch.id.desc())) if isinstance(archive.read(db,b),list)],
                     selected=selected,columns=archive.HEADER,preview=archive.read(db,selected) if selected else [])
     if name=="reports":
         return dict(reports=reports.available(admin))
@@ -103,6 +105,9 @@ def routes(api):
                 raise Denied(413,"Workbook too large.")
             body.extend(part)
         return bytes(body)
+
+    from .history_web import install
+    install(api,workbook,officer,download)
 
     @api.post("/imports/preview")
     def stage(request:Request,raw=Depends(workbook)):

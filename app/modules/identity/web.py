@@ -61,6 +61,10 @@ def page(request, name, **data):
             data.update(email=email,seconds=max(0,deadline-int(now().timestamp())),mail_failed=failed)
         except InvalidToken:
             pass
+    if data.get("slot"):
+        data["labels"]=dict(data["labels"],payments="Payments",history="History")
+    if getattr(request.state,"can_switch",False) and data.get("slot"):
+        data["labels"]={k:v for k,v in data["labels"].items() if "/"+k not in PERSONAL_ROUTES}
     nonce = csrf(request)
     response = templates.TemplateResponse(request=request, name="workspace.html" if "workspace" in data else "page.html",
                                           context={"page": name, "csrf": nonce, **data})
@@ -80,8 +84,22 @@ def db_for(request):
     return transaction(engine)
 
 
+PERSONAL_ROUTES = {
+    "/profile", "/privacy", "/voting", "/api/v1/me/profile", "/api/v1/me/privacy",
+    "/api/v1/obligations", "/api/v1/teampay/preview",
+    "/api/v1/sandbox/cash-submit", "/api/v1/sandbox/upi/submit",
+    "/api/v1/sandbox/request", "/api/v1/sandbox/vote",
+    "/api/v1/sandbox/loans/{uid}/balance", "/api/v1/sandbox/upi/loans/submit",
+}
+
+
 def actor(request, db):
-    return auth.authenticate(db, request.app.state.security, request.cookies.get(ACCESS))[0]
+    user,_=auth.authenticate(db, request.app.state.security, request.cookies.get(ACCESS))
+    request.state.can_switch=db.info["primary_session"]
+    if db.info["primary_session"] and db.info["workspace"] != "member":
+        if request.scope["route"].path in PERSONAL_ROUTES:
+            raise Denied(403, "Switch to Member workspace for personal actions.")
+    return user
 
 
 def check_origin(request: Request):
@@ -98,7 +116,8 @@ def checked(request: Request):
     check_origin(request)
     if request.headers.get("content-type", "").split(";")[0] != "application/json":
         raise Denied(415, "Send JSON.")
-    if not request.headers.get("content-length", "").isdigit() or int(request.headers["content-length"]) > 8192:
+    limit=128000 if request.url.path=="/api/v1/records/preview" else 8192
+    if not request.headers.get("content-length", "").isdigit() or int(request.headers["content-length"]) > limit:
         raise Denied(413, "Request too large.")
 
 
@@ -141,7 +160,7 @@ async def payload(request, schema, *, sensitive=False):
 def cookies(response, pair):
     if pair:
         response.set_cookie(ACCESS, pair[0], max_age=600, **COOKIE)
-        response.set_cookie(REFRESH, pair[1], max_age=604800, **COOKIE)
+        response.set_cookie(REFRESH, pair[1], max_age=auth.SESSION_DAYS*86400, **COOKIE)
     else:
         for key in (ACCESS, REFRESH):
             response.delete_cookie(key, **COOKIE)
@@ -185,6 +204,8 @@ def install(app, *, enabled, sender=deliver, allowed_hosts=None, production=Fals
 
     @app.get("/", include_in_schema=False)
     def home(request: Request):
+        if REFRESH in request.cookies:
+            return RedirectResponse("/member",303)
         return page(request, "home")
 
     def public(name):
@@ -197,6 +218,38 @@ def install(app, *, enabled, sender=deliver, allowed_hosts=None, production=Fals
 
     from app.modules.members.web import routes
     routes(app, api)
+
+    @app.get("/workspace",include_in_schema=False)
+    def choose(request:Request):
+        with db_for(request) as db:
+            user=actor(request,db)
+            if not db.info["primary_session"]:
+                raise Denied()
+            response=templates.TemplateResponse(request=request,name="choose.html",
+                        context=dict(user=user,csrf=csrf(request)))
+            response.set_cookie(CSRF,response.context["csrf"],**COOKIE)
+            return response
+
+    class Choice(inputs.Input):
+        mode:Literal["admin","member"]
+
+    async def choice(request:Request):
+        return await payload(request,Choice)
+
+    @api.post("/workspace")
+    def switch(request:Request,data=Depends(choice)):
+        security=request.app.state.security
+        with db_for(request) as db:
+            user,row=auth.authenticate(db,security,request.cookies.get(ACCESS))
+            if not db.info["primary_session"]:
+                raise Denied()
+            db.info["workspace"]=data.mode
+            pair=auth.renew(db,security,user,row)
+            auth.audit(db,"workspace."+data.mode,user,user.id)
+        response=JSONResponse({"next":"/"+data.mode})
+        cookies(response,pair)
+        response.set_cookie(CSRF,security.csrf(),**COOKIE)
+        return response
 
     @api.get("/me")
     def me(request: Request):
@@ -237,7 +290,7 @@ def install(app, *, enabled, sender=deliver, allowed_hosts=None, production=Fals
                         target = "/login"
                     elif action == "login":
                         pair = auth.login(db, security, data)
-                        target = "/member" if pair else "/pending"
+                        target = ("/workspace" if db.info.get("choose_workspace") else "/member") if pair else "/pending"
                     elif action in ("logout", "refresh"):
                         user, row = auth.authenticate(db, security, request.cookies.get(REFRESH), "refresh")
                         if action == "logout":
@@ -245,7 +298,7 @@ def install(app, *, enabled, sender=deliver, allowed_hosts=None, production=Fals
                             auth.audit(db, "logout", user, user.id)
                             target = "/login"
                         else:
-                            pair = auth.sign_pair(security, row)
+                            pair = auth.renew(db,security,user,row)
                             target = "/member"
             except IntegrityError as exc:
                 if action != "register" or exc.orig.args[0] != 1062:
@@ -277,7 +330,8 @@ def install(app, *, enabled, sender=deliver, allowed_hosts=None, production=Fals
                 response.delete_cookie(HINT,**COOKIE)
             if action in ("login", "refresh", "logout", "reset"):
                 cookies(response, pair)
-                response.set_cookie(CSRF, security.csrf(), **COOKIE)
+                if action!="refresh":
+                    response.set_cookie(CSRF, security.csrf(), **COOKIE)
             return response
 
         api.add_api_route("/auth/" + action, run, methods=["POST"], name=action,

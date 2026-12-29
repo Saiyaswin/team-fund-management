@@ -101,6 +101,8 @@ def confirm(db,user,uid,checksum):
     if not batch or batch.confirmed_at or batch.submitted_by!=user.id or batch.digest!=checksum:
         raise Denied(409,"Preview changed or already confirmed.")
     rows=read(db,batch)
+    if not isinstance(rows,list):
+        raise Denied()
     validate(db,rows)
     for number,row in enumerate(rows,2):
         fingerprint,key=row_keys(row)

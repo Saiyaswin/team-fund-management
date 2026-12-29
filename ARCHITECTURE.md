@@ -93,3 +93,71 @@ Only the local profile attaches a serialized SQLite workspace under %LOCALAPPDAT
 ## Cash reconciliation
 
 Serialize claims, decisions, direct receipts and internal deposits on the fund lock. Reserve pending months without posting. Only verified receipts create balances. Deduct allocations from each original advance lot for both register formats. A deposit references the pinned TeamPay receiver and requires independent confirmation of the linked account credit. It moves cash to bank without changing reserves or free funds. No bank connection is used.
+
+## Proposed historical posting workflow
+
+Keep archive confirmation evidence-only. Route workbook and manual entries through the same validation and preview. Bind confirmation to the reviewed content and actor. Under the fund lock recheck authority, identity evidence, membership periods, source uniqueness and remaining allocations. Reject stale previews. Commit balanced journals, allocations and audit together. Historical posting must bypass the normal member notice and reminder paths.
+
+Reconcile opening coverage against itemized activity before posting. Separate unallocated settlements from spendable cash and bank. Report principal separately and count each journal once, including signed corrections. Apply the same visibility rules to member screens and exports.
+
+For history and income management check current primary membership (slot 1 or 8) on the server for every administrative read and write, including exports. Delegated grants alone cannot authorize access.
+
+## Historical records implementation
+
+The local web process verifies a pinned MySQL 8.4.13 TLS connection on port 3307. The identity service carries its authenticated session identifier in transaction-local state. SQL SECURITY DEFINER routines validate active, unrevoked sessions and current primary seats for history management. Member reads are scoped to their own IDs in SQL and filtered before rendering. The sessionless cycle procedure returns one eligibility bit. Do not grant the web identities direct history access.
+
+Manual and XLSX entries use one preview validator, encrypted batch storage and password confirmation under the fund lock. Stale or conflicting batches fail as a unit. Historical journals bypass payment notifications. Membership eligibility is projected in the same transaction. Original agreements and payment splits remain independent of the loan sandbox.
+
+## History interface and evidence
+
+The history boundary converts INR decimal strings to integer paise before validation. New source keys use a domain-separated keyed digest of normalized entry fields. Workbook retries reuse the existing encrypted preview and posting checks. The unmodified legacy source-column workbook format retains its previous monetary units.
+
+The image uploader decodes JPG and PNG locally, limits dimensions and sends pixels to the existing server PNG encoder. The PDF path accepts a restricted flat subset and serves attachments only. Treat downloads as untrusted. The file checks are not antivirus scanning. Primary-only endpoints bind encrypted files to the submitting account and verify draft or finalized record access before download. Back up the private evidence directory alongside database backups. Interrupted uploads can leave unlinked encrypted files. No automatic deletion is enabled.
+
+## Overview and session renewal
+
+At history confirmation the primary session publishes historical monthly aggregates, original joining dates and date-ranked qualifying member identifiers in the same transaction. The member page receives totals only, filtered directory dates and up to two visible champion names. Current-month ranking nets refunds against the original receipt and excludes advance allocations. The original summary card queries are independent.
+
+The secure launcher loads a DPAPI-protected signing key distinct from OTP material. The browser coordinates refresh across tabs using Web Locks where supported. Renewal checks the refresh digest, locks the active user and session, revokes the previous row and creates a replacement atomically. No session-expiry update privilege is required. No browser storage contains authentication credentials outside HttpOnly cookies.
+
+## Member statements
+
+The member payment view reads the session-scoped history procedure and owner-filtered journal, submission and verified allocation rows. It groups advance allocations under the parent receipt and verified allocations by source. Unverified claims are display-only. Original dates drive the feed. The month grid uses signed obligation totals. The Annual Reports page, Excel and PDF use reports.annual_grid, with issued obligations taking precedence over overlapping historical periods. Historical evidence uploaded by administrators stays in the restricted records workflow. Proof links use authenticated UPI screenshot delivery. The member receipt endpoint regenerates a text statement from the authenticated member's transactions.
+
+## Member views and private profile
+
+The registration transaction creates explicit private rules for protective selections. Profile edits never initialize rules. Gender is absent from sharing fields, member lookup, financial projections and exports. The TeamPay year picker moves existing form controls and hides other years without clearing values. Notification timestamps are converted to IST. Browser read flags store only a member-scoped identifier and state. Delivery and scheduling stay separate.
+
+Annual report details use original journal business dates, the parent receipt date for advance allocations and IST dates for verified allocations. Net amounts are checked against the authorized grid. The overview uses the ledger's net donations and other income balances without donor data or additional postings.
+
+## My Loans and combined Overview
+
+The member loan view reads finalized history through the original member session, outside the isolated simulation. Historical cards have no actions. Simulated interest received equals net repayments after reversals less repaid principal. Early payoff estimates stay separate from accrued interest. Lifetime additional income sums the two net ledger income accounts for display only. Available Balance continues to use cash plus bank plus the signed advance liability.
+
+## Workspace authorization
+
+The signed access and refresh pair carries the workspace selection. Each authenticated request locks the session, verifies account state and checks the current seat. Primary sessions without a selection have no administrative authority. Switching requires an active primary seat and CSRF validation, revokes the old session and issues a fresh pair in the same transaction. Refresh carries the selection forward. The effective seat is suppressed for restricted actors, including the loan sandbox role map. Advance eligibility uses the actual seat to preserve contribution policy.
+
+Cross-member statements use a primary-only selector and the actor's session-checked history procedure. Filter the finalized statement projection by subject before presenting it. Receipts repeat the subject check. The Fund Transactions view groups the original signed lines by journal, with separate treatment of internal movements. No posting logic or schema changes.
+
+## Revision 0014 local update
+
+Historical cards reuse the register, encrypted drafts, audited confirmation and reversal services. Membership eligibility stays separate from active status. The signed workspace and current seat guard personal actions. Support reads filter by owner or staff scope in SQL. Writes check CSRF, lock the conversation and verify the latest message ID before committing a reply and generic notices together. Explicit acknowledgement or response advances individual read positions. Limit each account to 30 actions per minute. No attachments or external delivery.
+
+## Historical loan receipts
+
+Validate the declared total against linked repayments or construct one dated receipt from the supplied payment details. Only repayment journals affect receipts and balances. Keep the declaration in the encrypted draft and exclude payment fields from the disbursement identity. Reversals offset the original payment in collection reports.
+
+## Pre-deployment QA, 29 December 2026
+
+For historical months, dashboard collection and pending cards use the existing anonymous overview projection. The Reports trend uses the same scoped annual grid as the register. No new financial entries or schema changes are needed. Release configuration targets 0014 and backups must include the ten stored procedures. See QA_REPORT.md for unverified production assumptions.
+
+Production evidence uses the mounted archive cipher and a private web-only directory. Recovery pairs encrypted SQL and evidence archives with separately escrowed keys. Procedures come from pinned migrations. See deploy/README.md.
+
+Historical subsection saves reuse encrypted preview batches. Draft loan receipts are linked by source alias and validated together before authenticated confirmation. Annual cards display active payment parts without reposting.
+
+Manual membership saves derive period terms on the server and stage and confirm under one posting lock. The previous source guards against stale edits. Financial and spreadsheet reviews remain separate.
+
+Historical confirmation checks the locked, digest-verified batch for reversals before posting. The browser marker only controls the prompt. No timed password exemption is stored.
+
+Single historical loan saves validate and post the disbursement under one lock. Linked repayment allocations determine receipts. Legacy imports retain reconciliation checks. Sandbox accrual rules do not apply.

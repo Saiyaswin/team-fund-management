@@ -585,3 +585,57 @@ Document these questions without silently deciding them:
 ## Cash collection and deposits
 
 Members can report cash paid to a current administrator. Another person with current administrator authority must verify physical receipt or reject with a reason. All current administrators may record confirmed deposits to the designated receiving account. Show reserved credit separately from issued obligations and retain the original receipt through allocation.
+
+## Historical records and donations — requested scope, pending implementation
+
+From September 2025, link history only to website accounts with verified email, administrator approval and evidence of a successful login. Keep registration, approval, login and actual joining dates distinct. External and anonymous donors need no account. Members can read only permitted finalized history. Administrative changes require server authorization, preview, confirmation and audited correction.
+
+Track eligible membership periods and confirmed monthly rates (₹200 proposed), partial and advance payments, original loan agreements, explicit principal and interest splits, expenses, donations and categorized other income. Support calendar and September–August registers, mapped XLSX previews, private evidence, receipts, reconciliation and filtered reports. Missing dates, blank cells, returned-loan notes and unknown methods require review. Never infer payment or destination.
+
+Keep historical dues separate from January 2027 automation. Suppress import notifications and reminders. Preserve reserved advances, existing payments, dashboard ordering, privacy and disabled lending. Require primary authorization for opening balances and material adjustments.
+
+Owner decision for this phase — only primary administrators may manage historical records, donations and other income. The local MySQL 8.0.32 exception does not apply. Verify supported patched MySQL before backend work.
+
+The owner approved session-checked history procedures only, plus a read-only monthly eligibility result for scheduled issuance. Each primary administrator can set the last eligible month explicitly for each period. The new MySQL 8.4 instance replaces the legacy exception for this workflow.
+
+## Historical workspace usability
+
+Primary administrators use responsive tabs, searchable members, dated eligibility milestones, conditional membership fields, record selectors and editable contribution cells. Use rupee amounts at the interface, integer paise in the ledger and IST for displayed timestamps. Source identifiers are generated on the server. Finalization continues to require confirmation and password verification.
+
+## Member overview and login
+
+Display the configured team name, original devotional banner with full name and IST date, unchanged eleven financial cards, monthly and annual contribution progress, full-payment counts by month, and up to two eligible champions in that order. Advance detail stays on payment and history pages and the administration dashboard. Joining-date sharing is opt-in. Only primary administrators may change the team name. Use actual completion times where available and ascending member number for ties or same-day uncertainty.
+
+Renew active sessions for 30 days. Retain short-lived access, signed CSRF checks, persistent Secure and HttpOnly cookies, server revocation, rotating refresh credentials, stored-procedure validation and sensitive-operation reauthentication.
+
+## Member payments and Annual Reports
+
+My Payments starts with the IST calendar year. Months begin in September 2025. Show the selected share, original total and reserved advance separately. Filter advances by original payment date. My History groups original transactions by month, newest first, with search, filters and 20 entries per page. Never count claims or reversals as new contributions. Private receipts and UPI proofs require authorization on every request.
+
+Annual Reports retains /register-year. Show eligible finalized periods even before website registration. Keep unavailable historical information distinct from pending dues. The selected year and report permissions apply to both exports.
+
+## Member experience and privacy
+
+Offer Male, Female, Other and Prefer not to say on registration and the private profile. Female, Other and Prefer not to say registrations start with private sharing rules for every existing field. Retain normal defaults for Male and compatibility with unspecified legacy accounts. Never infer gender or change sharing rules during profile edits.
+
+Keep TeamPay selections across years within each payment workflow. Use only backend-authorized choices. Preserve the 11 original Overview metrics and integrate lifetime donation, other income and combined income cards in the same grid. The last row pairs double-width combined income and Available Balance. Display original payment dates, signed allocations and completion dates in the authorized annual register and downloads.
+
+My Loans presents private finalized historical agreements separately from actionable simulated loans. Show principal progress, net interest received, pending interest and recorded dates without estimating missing historical terms.
+
+## Administrator workspace
+
+Only primary administrators may select or switch workspaces. In Member mode restrict every route to personal access and normal directory privacy, including direct downloads, sandbox actions and exports. Preserve underlying contribution eligibility and password confirmation. Cross-member payment and history selection requires primary Administrator mode. Preserve additional administrator permissions. Group fund transactions by journal, retaining original accounting signs in storage and showing transfer direction separately from income.
+
+## Revision 0014 local update
+
+Primary administrators review membership periods and dated contributions from September 2025 through December 2026. Expected loan totals require documented interest. Unknown repayment splits need reconciliation. Primary administrators switch to Member for personal actions. Additional administrators retain existing personal access. All current administrators can handle queries from other members.
+
+## Historical loan receipts
+
+Historical loan payments come from linked, unreversed repayments. Keep expected repayment separate. Preserve verified agreement amounts and leave unverified interest unassessed when the nonzero rate basis is unknown.
+
+Release at 0014 requires Linux role isolation, certificate renewal, key recovery and owner-bound evidence reconciliation on disposable infrastructure before cutover. Preserve DPAPI originals.
+
+Direct historical membership saves derive eligibility from membership dates. New periods start in the joining month at the existing default rate. Retain recorded rates and explicit eligibility limits on corrections. Closing an open period defaults to today's India date and current month while retaining earlier explicit contribution limits. Historical status does not change account access.
+
+Authenticated primary administrators save historical memberships and finalize reviewed historical entries without another password prompt. Reversals still require the current password, including mixed batches.

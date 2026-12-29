@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-CA_PATH = Path(r"C:\Program Files\TeamFund\Trust\mysql80-ca.pem")
+CA_PATH = Path(r"C:\Program Files\TeamFund\MySQL84\mysql84-ca.pem")
 LOCAL_ROOT = Path(r"C:\Users\yaswi\all my projects\team-fund-management")
 TARGETS = {
     ("development", "web"): ("teamfund_dev", "teamfund_app"),
@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     live_lending_enabled: bool = False
     db_enabled: bool = False
     db_host: Literal["127.0.0.1"] = "127.0.0.1"
-    db_port: int = 3306
+    db_port: int = 3307
     db_name: str = ""
     db_user: str = ""
     db_password: SecretStr = SecretStr("")
@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     def validate_policy(self):
         if self.live_payments_enabled or self.live_lending_enabled:
             raise ValueError("Live integrations are disabled")
-        if self.db_port != 3306:
+        if self.db_port != 3307:
             raise ValueError("Unexpected database port")
         if self.local_tls_exception and not self.db_enabled:
             raise ValueError("TLS exception requires explicit database opt-in")
@@ -60,8 +60,8 @@ class Settings(BaseSettings):
                 raise ValueError("This build supports only local synthetic databases")
             if not self.db_password.get_secret_value().strip():
                 raise ValueError("Database credentials missing")
-            if self.local_tls_exception and not local_workstation():
-                raise ValueError("TLS exception outside approved workstation")
+            if self.local_tls_exception:
+                raise ValueError("TLS exceptions disabled for MySQL 8.4")
         return self
 
     def require_target(self, role: Literal["web", "migration"]) -> None:

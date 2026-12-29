@@ -24,7 +24,7 @@ def test_profile_separation(local, env, role):
     profile = lp.load_profile(env, role)
     assert profile.db_password.get_secret_value() == "fake-test-only"
     assert (profile.db_name, profile.db_user) == lp.TARGETS[env, role]
-    assert profile.local_tls_exception and profile.synthetic_data_only
+    assert not profile.local_tls_exception and profile.synthetic_data_only
     other = "web" if role == "migration" else "migration"
     (local / lp.FILES[env, other]).write_bytes(path.read_bytes())
     with pytest.raises(ValueError):

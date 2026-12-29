@@ -41,7 +41,7 @@ class Denied(Exception):
 
 class Security:
     def __init__(self):
-        # Session signing keys live only in this local worker. Restart requires login.
+        # Isolated default. The secure launcher and deployed runtime supply persistent keys.
         self.key = secrets.token_bytes(48)
         self.dummy = password_hash(secrets.token_urlsafe())
         self.buckets = {}
@@ -73,9 +73,9 @@ class Security:
         return (secrets.compare_digest(cookie, submitted)
                 and secrets.compare_digest(hmac.digest(self.key, nonce.encode(), "sha256").hex(), mac))
 
-    def sign(self, user_id, sid, kind, expires):
+    def sign(self, user_id, sid, kind, expires, workspace=None):
         return jwt.encode({"sub": str(user_id), "sid": sid, "jti": secrets.token_hex(32),
-                           "iss": "teamfund", "aud": "teamfund-browser", "kind": kind,
+                           "iss": "teamfund", "aud": "teamfund-browser", "kind": kind, "workspace": workspace,
                            "iat": now(), "exp": expires}, self.key, algorithm="HS256")
 
     def decode(self, token, kind):

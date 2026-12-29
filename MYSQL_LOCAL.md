@@ -222,3 +222,31 @@ Use the same test-first, restricted migration window and withdraw temporary DDL 
 Test first using the established temporary DDL window, one scoped migration account at a time. Relock and withdraw DDL rights before running the full suite. Web identities need SELECT and INSERT on reminder_plans, deliveries, delivery_attempts, import_batches and import_rows in their own schema. Only deliveries (due, state, attempts, sent_at) and import_batches (confirmed_at, confirmed_by) get column UPDATE rights. No additional delete or cross-schema access.
 
 For disaster recovery, isolate the restore target and disable mail, scheduler and live adapters. Preserve the encrypted backup and Windows DPAPI access. Restore to a disposable instance only after separate authorization. Check revision, foreign keys, archive decryption, row counts, net allocations against obligations, signed line totals per journal, cash and bank balances, duplicate keys and pending deliveries before cutover. Reconcile ambiguous deliveries manually. The synthetic SQLite rehearsal does not validate a full MySQL restore.
+
+## Historical records deployment gate
+
+Revision 0009 remains the baseline. Do not use archive confirmation to credit balances. Before applying any future history revision, verify the target and take a protected backup with encrypted read-back. Rehearse upgrade, rollback or restore and re-upgrade on disposable MySQL. Compare source counts, ledger totals, reserved advances and existing receipts before and after. Stop on any mismatch. Restore scoped grants and relock migration accounts. Use the documented secure launcher and verify /health and /ready without starting the scheduler. Production requires supported patched MySQL and a separate release approval.
+
+## Dedicated TeamFundMySQL84 instance
+
+The service uses NT SERVICE\TeamFundMySQL84, manual start, C:\ProgramData\TeamFundMySQL84\data and C:\Program Files\TeamFund\MySQL84\my.ini. Windows administrators control the DPAPI-protected administrative credential. The server requires TLS and disables X Protocol, LOCAL INFILE, file import/export and scheduled events. The local issuer key was ephemeral. Replace the certificate and update both reviewed pins before December 2027. Do not reuse the legacy exception.
+
+The isolated restore at revision 0009 matched all table data streams from the scoped source snapshot. Before switching profiles, rule out intervening writes, check web account locks and grants, and preserve the original DPAPI files separately. Never replay the legacy provisioning SQL. A rollback requires the matching old client configuration and profiles, plus reconciliation of any post-cutover activity before switching writers.
+
+## Revision 0011 cutover complete
+
+TeamFundMySQL84 is the current local service. Both schemas reached 0011 after individual test upgrade, rollback and re-upgrade rehearsals for 0010 and 0011. The MySQL80 records are retained as a rollback source. Original DPAPI profiles are preserved under the private Backups directory with the 80 prefix. Current profiles require localhost port 3307, IP SAN verification and pinned TLS. Both migration identities remain locked. Do not run old MySQL80 provisioning commands.
+
+Web identities retain their prior grants and have EXECUTE only for history_read, history_people, history_append, history_period and cycle_eligible. No direct access to the new tables or login view. Apply procedure grants to each schema’s own web identity after a reviewed upgrade under a trusted definer. The definer must be available for views and procedures. Recheck denial cases, repeat encrypted backup and restore rehearsals and verify both schemas before any deployment. The scheduler may ask only for a boolean eligibility decision without an interactive session. Keep it disabled until separately authorized.
+
+## Revision 0012 local status
+
+Both schemas passed the 0012 upgrade after encrypted snapshot mysql84-0011-639340776180115633.dpapi and a test upgrade, rollback and re-upgrade. The new procedures require schema-local EXECUTE grants only. Preserve the trusted definer. No finalized history existed at this cutover. For another installation with existing history, rebuild the summary under an authenticated primary session before exposing charts. Do not replay the local installation commands.
+
+## Revision 0013 local status
+
+TeamFundMySQL84 on localhost port 3307 hosts both schemas at 0013. Authenticated TeamFund-only backup read-back and a test upgrade, rollback and re-upgrade preceded development cutover. Profile gender update access was granted per schema. Record counts and account sums matched pre-migration checks. MySQL80 remains untouched.
+
+## Revision 0014 local update
+
+TeamFundMySQL84 on port 3307 reached 0014 in both schemas. A verified encrypted backup preceded each upgrade. The test upgrade, downgrade and re-upgrade preceded development. Migration accounts remained locked. See DATABASE_SCHEMA.md for scoped web grants. Keep the legacy MySQL80 service separate.

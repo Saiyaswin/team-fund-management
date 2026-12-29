@@ -1,3 +1,4 @@
+from typing import Literal
 import re
 import unicodedata
 
@@ -40,7 +41,11 @@ class NewPassword(Input):
         return self
 
 
+Gender = Literal["Male","Female","Other","Prefer not to say"]
+
+
 class Registration(Email, NewPassword):
+    gender: Gender | None = None
     first: str = Field(min_length=1, max_length=191)
     last: str = Field(min_length=1, max_length=191)
     mobile: str = Field(max_length=32)

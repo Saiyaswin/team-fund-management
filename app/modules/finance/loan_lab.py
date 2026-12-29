@@ -45,7 +45,8 @@ def attach(app,path=None):
         conn.execute("PRAGMA foreign_keys=ON")
     if path:
         engine.archive_cipher=LocalCipher()
-    metadata.create_all(engine)
+    metadata.create_all(engine, tables=[t for t in metadata.sorted_tables
+        if t.name not in {"member_queries","query_messages","query_reads"}])
     app.state.loan_lock=RLock()
     app.state.loan_engine=engine
 
@@ -60,6 +61,7 @@ def workspace(request,source,user):
         raise Denied()
     with request.app.state.loan_lock,transaction(engine) as db:
         roles={s.user_id:s for s in source.scalars(select(AdminSlot))}
+        roles.pop(source.info.get("restricted_actor"),None)
         db.info.update(loan_lab=True,roles=roles,monthly_bps=loans.monthly_rate(source))
         ids=set(source.scalars(select(User.id).where(User.state=="ACTIVE",User.verified_at.is_not(None),
                                                      User.decided_at.is_not(None))))

@@ -114,6 +114,16 @@ def configure(db, actor, data):
         notify_rate(db,rate,previous)
 
 
+def cycle_eligible(db,uid,key):
+    if db.get_bind().dialect.name=="mysql":
+        return db.execute(text("CALL cycle_eligible(:uid,:month)"),dict(uid=uid,month=key)).scalar_one()==1
+    from app.modules.operations.models import HistoricalPeriod
+    rows=db.scalars(select(HistoricalPeriod).where(HistoricalPeriod.member==uid)).all()
+    canceled={p.cancels for p in rows if p.cancels}
+    periods=[p for p in rows if not p.cancels and p.source not in canceled]
+    return not periods or any(p.starts and p.starts<=key and (not p.ends or key<=p.ends) for p in periods)
+
+
 def generate(db, at=None, joining=None):
     """Replay is a no-op. Never reconstruct historical roles from today's roster."""
     at = at or now()
@@ -146,6 +156,8 @@ def generate(db, at=None, joining=None):
             continue
         if joining and db.scalar(select(Obligation.id).where(Obligation.cycle_id == cycle.id,
                                                               Obligation.member == user.id)):
+            continue
+        if not cycle_eligible(db,user.id,key):
             continue
         issued.append(Obligation(member=user.id, due=rate.amount, cycle_id=cycle.id))
     db.add_all(issued)

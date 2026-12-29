@@ -12,8 +12,14 @@
 <details><summary>Review monthly totals</summary><table><tr><th>Period</th><th>Due</th><th>Paid</th><th>Pending</th></tr>
 {% for r in monthly %}<tr data-paid="{{r.paid}}" data-pending="{{r.pending}}"><th>{{months[loop.index0]}}</th><td>{{money(r.due)}}</td><td>{{money(r.paid)}}</td><td>{{money(r.pending)}}</td></tr>{% endfor %}</table></details></section>
 <section><h2>Downloads · {{year}}</h2>
-{% for key,title in reports.items() %}<div class="person"><strong>{{title}}{% if key=='monthly' %} · {{months[(period or 1)-1]}}{% endif %}</strong>
-<div class="actions">{% for fmt in ['xlsx','pdf'] %}<a aria-label="{{title}} {{fmt}}" href="/api/v1/reports/{{key}}/{{fmt}}?year={{year}}&amp;month={{period or 1}}">{{fmt|upper}}</a>{% endfor %}</div></div>{% endfor %}</section>
+{% for group,keys,symbol,description in [
+('Contributions',['monthly','annual','register','member','pending'],'payments','Member contributions and outstanding amounts for the selected period.'),
+('Fund activity',['donations','income','cash','online','expenses','ledger'],'ledger','Recorded income, expenses and fund transactions.'),
+('Lending',['loans','interest','borrowers'],'loans','Simulated agreements, interest and remaining balances.'),
+('Reconciliation',['transfers','bank','balance'],'reports','Bank movements and balances through the selected year.')] %}
+{% if keys|select('in',reports)|list %}<h3>{{group}}</h3><p>{{description}}</p><div class="member-panels">
+{% for key in keys if key in reports %}{% set title=reports[key] %}<article>{{icon(symbol)}}<strong>{{title}}{% if key=='monthly' %} &middot; {{months[(period or 1)-1]}}{% endif %}</strong>
+<div class="actions">{% for fmt in ['xlsx','pdf'] %}<a aria-label="{{title}} {{fmt}}" href="/api/v1/reports/{{key}}/{{fmt}}?year={{year}}&amp;month={{period or 1}}">{{'Excel' if fmt=='xlsx' else 'PDF'}}</a>{% endfor %}</div></article>{% endfor %}</div>{% endif %}{% endfor %}</section>
 {% else %}
 <h1>Historical archive</h1><section><h2>1 · Validate workbook</h2>
 <p>Use <a href="/api/v1/imports/template">the Excel template</a>. One sheet, up to 300 synthetic rows. Use uppercase unique references and text dates (YYYY-MM-DD). Include a MEMBER row for each member with matching member and record references and a name. Use CONTRIBUTION, LOAN, INTEREST or REPAYMENT with positive integer paise. Link interest and repayments to a LOAN reference. Methods are CASH, UPI or BANK_TRANSFER. Leave method blank for interest.</p>

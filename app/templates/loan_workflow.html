@@ -1,6 +1,10 @@
 {% if not lending %}<p>Loan testing is unavailable. Live lending is disabled.</p>
 {% else %}
-{% if page=='loans' %}
+{% if page=='loans' and officer %}<h2>Loan management</h2>
+{% elif page=='loans' %}
+<div class="member-panels"><article>{{icon('loans')}}<small>Simulated funds available</small><strong>{{money(balance.available)}}</strong></article>
+<article>{{icon('reports')}}<small>Monthly rate for new loans</small><strong>{{rate_label(monthly_bps)~'%' if monthly_bps!=none else 'Unavailable'}}</strong></article>
+<article>{{icon('history')}}<small>Application status</small><strong>{{'Request or loan open' if blocked else 'No open loan'}}</strong></article></div>
 <section><h2>Apply for a Loan</h2>
 <p class="alert alert-warning"><strong>Even if you repay the loan before completing one week, a minimum of seven days' interest is payable.</strong> This applies to new agreements and each portion of principal repaid early.</p>
 <p>Available simulated funds · {{money(balance.available)}}. Use synthetic details only.</p>
@@ -23,12 +27,24 @@
 {% endif %}</section>
 <h2>My Loans{% if loan_admin %} and administrator review{% endif %}</h2>
 {% endif %}
+{% if not polls and (slot or page=='voting') %}<section><p>{{'No eligible votes at the moment.' if page=='voting' else 'No loan records yet.'}}</p></section>{% endif %}
+{% from 'loan_summary.html' import summary with context %}
 {% for p in polls|reverse %}
-<section class="text-break"><h3>Loan #{{p.id}} · {{money(p.amount)}} · {{p.days}} days</h3>
-<small>{{p.ref}}</small>
+{% set personal_loan=page=='loans' and not slot and p.due %}
+{% if personal_loan %}
+<section class="loan-panel my-loan">
+{{summary('Loan #'~p.id,'Completed' if not p.principal+p.interest else 'Overdue' if p.overdue else 'Active',
+           p.amount,p.principal,p.repaid-(p.amount-p.principal),p.interest,
+           rate_label(p.terms.monthly_rate_bps)~'% per month',p.disbursed.strftime('%d %b %Y'),
+           p.schedule.next_due.strftime('%d %b %Y') if p.schedule and p.schedule.next_due else 'None scheduled',
+           loan_date(p.due))}}
+<details class="loan-fold"><summary>Loan details and approval</summary>
+{% else %}
+<section class="text-break loan-panel"><span class="state">{{'Voting closed' if p.closed else 'Voting open'}}{% if page=='voting' and p.voted %} &middot; Vote recorded{% endif %}</span><h3>Loan #{{p.id}} · {{money(p.amount)}} · {{p.days}} days</h3>
+{% endif %}<small>{{p.ref}}</small>
 <p>{{p.yes}} approvals out of {{p.total}} eligible · {{p.percent}}% approved · {{p.cast}} votes cast · {{p.threshold}}% required</p>
 <progress aria-label="Approval progress" max="{{p.total or 1}}" value="{{p.yes}}"></progress>
-<p>{{p.deadline.strftime('%d %b %Y %H:%M IST')}} · {% if p.closed %}Closed · {{p.method or ('Passed' if p.passed else 'Did not pass')}}{% else %}<span data-remaining="{{p.remaining}}">{{p.remaining}} seconds remaining</span>{% endif %}</p>
+<p>Voting deadline &middot; {{p.deadline.strftime('%d %b %Y %H:%M IST')}} · {% if p.closed %}Closed · {{p.method or ('Passed' if p.passed else 'Did not pass')}}{% else %}<span data-remaining="{{p.remaining}}">{{p.remaining}} seconds remaining</span>{% endif %}</p>
 {% if page=='voting' %}
 {% if p.voted %}<p>Vote recorded</p>{% elif not p.closed %}
 <form class="edit finance" action="/api/v1/sandbox/vote" method="post">
@@ -58,6 +74,6 @@
 {% endif %}
 {% include 'loan_actions.html' %}
 {% endif %}</section>
-{% else %}<p>No requests to display.</p>{% endfor %}
+{% else %}{% if slot or page=='voting' %}<p>No requests to display.</p>{% endif %}{% endfor %}
 {% if lab and page=='loans' %}{% include 'upi_reviews.html' %}{% endif %}
 {% endif %}

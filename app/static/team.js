@@ -32,13 +32,17 @@ if (timer) {
 }
 async function confirmChange(form,data){
   const path=new URL(form.action).pathname;
-  if(!/\/(rates|reminders|contributions\/approve|sandbox\/loan_rate|sandbox\/upi\/configure|admin\/\d+\/(appoint_primary|(?:grant|remove)_(?:finance|suspend)))$/.test(path))return true;
+  if(path==="/api/v1/records/confirm"&&!form.hasAttribute("data-reversal"))return true;
+  if(!/\/(team-name|records\/confirm|rates|reminders|contributions\/approve|sandbox\/loan_rate|sandbox\/upi\/configure|admin\/\d+\/(appoint_primary|(?:grant|remove)_(?:finance|suspend)))$/.test(path))return true;
   const dialog=document.getElementById("confirm-change");
   if(!dialog || dialog.open)return false;
   const field=dialog.querySelector("input");
   const member=form.closest(".person")?.firstElementChild?.innerText || "";
   dialog.querySelector("p").textContent=form.querySelector('button[type="submit"]').textContent+" "+member+
     (path.endsWith("/appoint_primary")?" — Both primaries will have equal authority. Neither can remove the other.":"");
+  if(form.hasAttribute("data-final")){
+    dialog.querySelector("p").textContent=form.querySelector("button").textContent+"? This will save the reviewed records and post any payments. Changes require an audited correction.";
+  }
   dialog.returnValue="";
   dialog.showModal();
   await new Promise(resolve=>dialog.addEventListener("close",resolve,{once:true}));
@@ -52,6 +56,19 @@ for (const form of document.forms) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
+    if (form.hasAttribute("data-history")) {
+      if(form.dataset.busy==="1")return;
+      form.dataset.busy="1";
+      try{
+        for(const key of Object.keys(data))delete data[key];
+        data.currency="INR";
+        data.rows=await window.historyEntries(form);
+      }catch(error){
+        form.dataset.busy="0";
+        inform(error.message||"Check your entries and attachments.");
+        return;
+      }
+    }
     if(form.hasAttribute("data-cash")){
       data.parts={};
       for(const key of Object.keys(data)){
@@ -94,7 +111,8 @@ for (const form of document.forms) {
     submit.disabled = true;
     try {
       const upload=form.querySelector("[data-book]")?.files[0];
-      const res = await fetch(form.action, {
+      const url=event.submitter?.hasAttribute("data-save-loan")?event.submitter.formAction:form.action;
+      const res = await fetch(url, {
         method:"POST", credentials:"same-origin", redirect:"error",
         headers:{"Content-Type":upload?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/json","X-CSRF-Token":csrf.content},
         body:upload || JSON.stringify(data)

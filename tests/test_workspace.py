@@ -52,10 +52,10 @@ def test_sharing_and_revocation(api):
     assert write(c,"me/profile",first="Secretname",last="Person",address="<script>",age="").status_code==200
     assert "&lt;script&gt;" in c.get("/profile").text
     path = f"/api/v1/members/{uid}"
-    assert c.get("/privacy").text.count('value="all" selected')==len(people.FIELDS)
+    assert c.get("/privacy").text.count('value="all" selected')==len(people.FIELDS)-1
     result=p.get(path).json()
     assert set(result)=={"id","name","email","mobile","shared"}
-    assert set(result["shared"])==set(people.FIELDS)-{"contact"}
+    assert set(result["shared"])==set(people.FIELDS)-{"contact","joined"}
     assert "Secretname" in p.get("/members").text
     assert p.get("/api/v1/members?q=Secretname").json()[0]["id"]==uid
     assert write(c,"me/privacy",field="contact",audience="selected",viewers=[uid]).status_code==422
@@ -235,7 +235,10 @@ def test_midmonth_approval_and_register(api,monkeypatch,joining):
     assert len(rows)==1+int(joining=="current")
     result=write(c,"teampay/preview",ids=[r["id"] for r in rows]).json()
     assert result["amount"]==20000*len(rows) and not result["enabled"]
+    assert write(p,"teampay/preview",ids=[rows[0]["id"]]).status_code==403
+    assert write(p,"workspace",mode="member").status_code==200
     assert write(p,"teampay/preview",ids=[rows[0]["id"]]).status_code==409
+    assert write(p,"workspace",mode="admin").status_code==200
     assert "<th>#1</th>" not in c.get("/register-year?year=2032").text
     assert f"<th>#{uid}</th>" in p.get("/register-year?year=2032").text
     assert "Pending" in c.get("/history?year=2032&period=2").text

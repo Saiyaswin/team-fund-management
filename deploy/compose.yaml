@@ -38,6 +38,7 @@ services:
     stop_grace_period: 2m
   web:
     <<: *runtime
+    volumes: ["${EVIDENCE_DIR:?set EVIDENCE_DIR}:/var/lib/teamfund/evidence"]
     build: {context: "..", dockerfile: deploy/Dockerfile}
     restart: unless-stopped
     environment:
@@ -91,6 +92,16 @@ services:
     secrets:
       - {source: bootstrap_password, target: db_password}
       - db_ca
+  routines:
+    profiles: [ops]
+    image: teamfund:${RELEASE:?set RELEASE}
+    platform: linux/amd64
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    secrets: []
+    command: [routines]
   backup:
     profiles: [ops]
     image: mysql:8.4.13.1@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
@@ -99,7 +110,7 @@ services:
     read_only: true
     networks: [database]
     secrets: [db_ca, backup_cnf]
-    entrypoint: ["mysqldump","--defaults-file=/run/secrets/backup_cnf","--host=mysql","--ssl-mode=VERIFY_IDENTITY","--ssl-ca=/run/secrets/db_ca","--single-transaction","--quick","--no-tablespaces","--set-gtid-purged=OFF","--triggers","--hex-blob","--skip-add-drop-table","teamfund"]
+    entrypoint: ["mysqldump","--defaults-file=/run/secrets/backup_cnf","--host=mysql","--ssl-mode=VERIFY_IDENTITY","--ssl-ca=/run/secrets/db_ca","--single-transaction","--quick","--no-tablespaces","--set-gtid-purged=OFF","--skip-triggers","--hex-blob","--skip-add-drop-table","teamfund"]
   nginx:
     image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     platform: linux/amd64

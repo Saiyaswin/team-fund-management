@@ -1,3 +1,5 @@
+{% if officer and page=='admin' %}<div class="panel"><h2>Team name</h2>
+<form method="post" class="edit" action="/api/v1/team-name"><label>Name on the member overview<input name="name" required maxlength="80" value="{{team_name}}"></label><button type="submit">Save team name</button></form></div>{% endif %}
 <div class="panel"><h2>Membership requests <span class="count">{{pending|length}}</span></h2>
 {% for person in pending %}<div class="person"><div>{{person.first}} {{person.last}}<small>{{person.email}}</small></div>
 <div class="actions">{{button('admin/'~person.id~'/approve','Approve')}}{{button('admin/'~person.id~'/reject','Reject','outline')}}</div></div>
@@ -19,6 +21,7 @@
 </div>{% endif %}</div>{% endfor %}</div>
 {% if primary or can_suspend %}<div class="panel"><h2>Member access</h2>
 {% for person in members %}<div class="person"><div>{{person.first}} {{person.last}}<small>{{person.state|title}} · #{{person.id}}</small></div><div class="actions">
+{% if primary and person.state=='ACTIVE' %}<a href="/records?tab=membership&amp;uid={{person.id}}#entry-membership">Historical Membership Details</a>{% endif %}
 {% if primary and primary_count==1 and person.state=='ACTIVE' %}{{button('admin/'~person.id~'/appoint_primary','Appoint Second Primary Administrator')}}{% endif %}
 {% if primary and additional_count<6 and person.state=='ACTIVE' %}{{button('admin/'~person.id~'/appoint','Appoint Administrator')}}{% endif %}
 {% if can_suspend %}{{button('admin/'~person.id~('/suspend' if person.state=='ACTIVE' else '/restore'),'Suspend' if person.state=='ACTIVE' else 'Reinstate','outline')}}{% endif %}</div></div>

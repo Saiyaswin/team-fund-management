@@ -2,7 +2,13 @@
 
 TeamFund tracks member contributions, cash deposits, bank receipts, expenses and loans in INR. It combines private dashboards with an audited double-entry ledger.
 
-Use synthetic data for local development. Live lending and public deployment remain disabled. The current Alembic revision is `0009`. See [local MySQL operations](MYSQL_LOCAL.md) before using a provisioned database. Do not repeat provisioning.
+Use synthetic data for local development. Live lending and public deployment remain disabled. The current Alembic revision is `0013`. See [local MySQL operations](MYSQL_LOCAL.md) before using a provisioned database. Do not repeat provisioning.
+
+## Local prelaunch checkpoint
+
+The local tag `v1.0-prelaunch` captures the member and administrator workspaces, session-based switching, contribution and payment history, annual reports, historical records, income summaries and isolated loan simulation. TeamFundMySQL84 runs on loopback port 3307. Use the secure local launcher with the existing Windows profiles. Credentials, private evidence, local loan simulations and encrypted backups stay outside Git.
+
+The checkpoint records a development build. Public deployment, live lending and scheduled processing remain disabled.
 
 ## Quick start
 
@@ -68,6 +74,21 @@ try {
 
 ### Database connections
 
+The dedicated local Windows service is `TeamFundMySQL84` (MySQL Community 8.4 LTS, 127.0.0.1 port 3307). Start it in elevated PowerShell if stopped. Leave MySQL80 running independently as the rollback source.
+
+```powershell
+Start-Service -Name TeamFundMySQL84
+Get-Service -Name TeamFundMySQL84
+```
+
+Run the application as the original Windows user after the four encrypted profiles have been switched to port 3307.
+
+```powershell
+.\.venv-312\Scripts\python.exe -E -s -m tools.local_profile serve
+```
+
+Check http://127.0.0.1:8000/health and http://127.0.0.1:8000/ready. The launcher requires a matching IP SAN and pinned CA and server certificates. Renew the private certificate before expiry and review both pins before restarting. Do not enable the old TLS exception. The legacy backup utility targets port 3306. Its `--teamfund` option limits a source snapshot to teamfund_dev and teamfund_test.
+
 Strict identity verification is the default. The approved local profile checks the CA, actual peer and leaf fingerprint before authentication. No online production connections are supported.
 
 ### Private local profiles
@@ -101,7 +122,7 @@ The encrypted logical dump stays in `%LOCALAPPDATA%\TeamFund\Backups`. The origi
 
 Production uses its own mounted Brevo key. Rotate and revoke the obsolete Gmail app password separately.
 
-This is a single-worker development implementation. Restarting invalidates JWTs and resets in-memory throttles. Access tokens expire after 10 minutes. Refresh rotation preserves an absolute seven-day limit. The browser uses Secure, HttpOnly, SameSite=Strict cookies. JSON writes require a matching signed X-CSRF-Token header from the rendered page. Session access is rechecked against MySQL. Distributed throttling, shared signing-key lifecycle and production HTTPS remain deployment work.
+This is a single-worker development implementation. Restarting resets in-memory throttles. The secure Windows launcher persists its separate session signing key with DPAPI. Access tokens expire after 10 minutes. A valid refresh rotates the session and renews the 30-day inactivity window. Closing a browser does not revoke the session. Sign out before leaving a shared device. The browser uses Secure, HttpOnly, SameSite=Strict cookies. JSON writes require a matching signed X-CSRF-Token header from the rendered page. Session access is rechecked against MySQL. Distributed throttling, shared signing-key lifecycle and production HTTPS remain deployment work.
 
 ## Workspace
 
@@ -188,3 +209,39 @@ On [Verify email](http://127.0.0.1:8000/verify), enter the registered address an
 Start with [progress](PROGRESS.md) and [phase gates](ROADMAP.md). Review [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md) and [database design](DATABASE_SCHEMA.md) together. Future contributors follow [AGENTS.md](AGENTS.md).
 
 See [Phase 15 deployment preparation](deploy/README.md) for the isolated Linux stack, secret files, HTTPS, migration roles, backups and rollback. No public deployment is approved.
+
+## History and donations on revision 0011
+
+Open [Historical Records](http://127.0.0.1:8000/records) or [Donations & Other Income](http://127.0.0.1:8000/donations) as a primary administrator. Only approved, verified website members with successful login evidence appear for mapping. The dashboard and My History show a member’s own finalized history.
+
+1. Record one membership period per join or rejoin. Enter eligibility, first contribution month and the confirmed monthly rate in rupees. Use up to two decimal places. For closed eligible periods enter the last eligible month explicitly. Choose the period to correct and enter a reason. Resolve conflicts with existing financial records before confirming.
+2. The server generates identifiers. In the contribution grid, choose a payment date and method, then enter separate payments across members and months. Blank cells have no effect. For a multi-month payment list months in allocation order. The final month may be partial. Use the confirmed per-payment rate. Historical months run from September 2025 through December 2026. Existing January 2027 issuance remains separate.
+3. Download the single-sheet Excel templates on the relevant tabs. Use plain values, ISO text dates, no links or formulas, up to 300 rows and 512000 bytes. Large encrypted drafts may require splitting. A name-first contribution grid supports month headings, date cells and a monthly totals row in rupees. New templates label money columns in INR. Retain the original units in older source-column templates. Map each name manually. Blank cells generate no payments. For name-first loan or repayment sheets, review imported fields and retained notes. Explicitly enter repayment splits. Never treat a return note as proof of full repayment.
+4. Attach a flat PDF up to 4 MB, or a JPG or PNG up to 10 MB. Images are resized and re-encoded as PNG. PDFs with active content, links, forms or unsupported layouts are rejected. Private evidence notes remain available. Review all rows, correct errors and preview changes before password confirmation. Historical loans retain the documented calculation method. Outstanding interest uses an explicitly supplied agreed total. Otherwise it remains unassessed. Enter anonymous donors as Anonymous without a member link. Verify bank and UPI receipts against the designated account before confirming.
+5. Use Financial Reconciliation for documented carry-in before September 2025, allocation of unknown methods and reversals. Each asset may have one active opening entry effective September 1. Never include itemized later receipts in that opening. Review the original in Import and Correction History, reverse dependent records first, then preview a replacement. Unallocated amounts and outstanding principal are excluded from available cash and bank. Use the Reports and history filters for PDF and Excel exports.
+
+The old Import archive remains evidence-only. No records from screenshots or external files have been posted. Test a sanitized copy of the actual legacy workbook before relying on its layout.
+
+## Member overview and sign-in
+
+A primary administrator can change the team name under Administration after password confirmation. The default is TeamFund. The member banner uses the earliest finalized historical joining date. Members can share that date in Privacy Settings. It starts private and also respects contact and status visibility.
+
+The progress charts use contribution months from September 2025. Historical periods and allocated payments appear alongside issued current obligations. Future months do not add pending amounts. The existing eleven cards retain their original financial sources. Look under My Payments or My History for detailed advance credits.
+
+Champions reset each calendar month in India. Only full qualifying payments count. The original payment date or verified completion timestamp determines order. For an exact tie the lower member number comes first. When a date has any unknown completion times, the entire day uses member-number order. No approval time is substituted. Hidden names and statuses are excluded.
+
+After upgrading from the old in-memory signing key, sign in once. The Windows launcher keeps its new key at %LOCALAPPDATA%\TeamFund\session-key.dpapi. Losing or replacing that key invalidates existing cookies. Password resets, suspension, revocation and sign-out continue to invalidate sessions. Production uses its own configured key.
+
+## Member tools and privacy
+
+Local revision 0013 supports optional gender on profiles. Start with the secure local launcher as before. TeamPay keeps selected months across year changes within a payment form. Annual Reports uses original receipt dates even for advances. Notification read markers are local to this browser and member.
+
+## Administrator and member workspaces
+
+Primary administrators choose Administrator or Member after login. Switch Workspace opens the same chooser. Switching applies to this browser session across tabs. Reload a stale tab before continuing. Additional administrators retain their assigned seats and permissions. Other members go directly to their personal overview.
+
+In Administrator mode, primary seats can find an approved member in Payments or History and apply the selection. The Annual Reports download panel uses the selected year. Fund Transactions groups entries by journal and shows positive magnitudes. Expand a journal to see debits and credits.
+
+## Pre-deployment QA, 29 December 2026
+
+See [the pre-deployment QA report](QA_REPORT.md) for the tested revision, section counts, backup drill, fixes and release blockers. Local test success does not authorize deployment.

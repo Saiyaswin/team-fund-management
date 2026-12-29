@@ -233,3 +233,91 @@ Shared public and authenticated layouts support Divine Ganesh, Hanuman Shakti an
 
 ## Local restart
 The launcher validates the DPAPI web profile before importing app.factory. The default app.main:app entry point still validates ambient settings. Conflicting database overrides remain blocked. 20 focused tests passed and the documented launcher returned HTTP 200 on /health and /ready. No schema or business rule changes.
+
+## Historical records and donations preflight
+
+On main with existing local changes, verified isolated Python 3.12.16 and found MySQL80 running with installed server binary 8.0.32. Reviewed login audit evidence, archive staging, contribution issuance and ledger notifications. Pending clarification of the local MySQL exception and administrator scope. No implementation, migration, backup, restart or integration test in this preflight.
+
+Owner resolved both questions. Primary administrators only. Patched MySQL is required before backend work, including local development. Blocked at preflight pending a supported patched instance. The shared MySQL80 service remains unchanged.
+
+## MySQL 8.4 migration checkpoint
+
+Installed official Community ZIP 8.4.13.1 (server reports 8.4.13) as TeamFundMySQL84 under its own virtual service identity. Verified Oracle executable signatures and published ZIP MD5. Only 127.0.0.1 port 3307 listens. TLS 1.3, IP SAN, CA and leaf pins verified. The original MySQL80 service stayed running.
+
+Scoped source snapshot teamfund-mysql80-20261228T143323456869Z.tfbackup, 858017 bytes, SHA-256 5DC397149C7B509117AEC3F8DFA7ABD319DD08CA7804C41FF9F23A5F5C8E1E7A. Authenticated read-back and separate restore completed. All 66 table data streams and eight view definitions matched the snapshot. Development had 88 audit events and two journals. No invalid journals in either schema. Both at 0009. No comparison against subsequent source writes yet.
+
+Offline Pytest 146 passed, 21 skipped, one Starlette deprecation warning. Windows canceled elevation before unlocking web accounts. All four accounts locked at checkpoint. New profile files staged in the private backup folder. Original profiles still in place and incompatible with the updated port check. Pending cutover, live tests, startup and historical feature work.
+
+## TeamFundMySQL84 and historical management at 0011
+
+The fresh TeamFund-only source snapshot teamfund-mysql80-20261228T160622349896Z.tfbackup matched the restored export across all 66 table data streams and eight view definitions. Exact web grants matched before cutover. Protected original profiles were retained. Verified both new connections, then used protected, read-back verified snapshots mysql84-0009-639340709833212796.dpapi and mysql84-0010-639340717344211410.dpapi before schema upgrades. Rehearsed upgrade, rollback and re-upgrade on test for each revision before development. Both services running. No switch of unrelated projects.
+
+Primary-only history and donation workspaces, membership periods, first-login checks, annual and September registers, historical contributions, loans and repayments, expenses, income, opening and reconciliation, encrypted review, corrections, dashboard history and exports implemented. Only scoped routines were granted. No primary appointments or financial records entered in development. Existing themes and dashboard ordering retained.
+
+Full suite with live and January options passed 184 tests. After final validation edits and one additional test, 41 focused tests passed. One existing Starlette warning. Verified Edge widths 390, 768 and 1440 on synthetic contributions, donations and reconciliation. JavaScript syntax passed. Secure restart returned HTTP 200 for health, ready, login and docs. No real workbook supplied. Legacy text dates and explicit review are required. No new concurrency stress run or production recovery drill. No scheduler, live lending, push or public deployment.
+
+Final MySQL history subset passed 3 tests, including a new two-connection collision on one journal key. The competing insert timed out while the first transaction owned the key. After rollback, retry succeeded and its fixture rolled back. This was a database-level check, not an HTTP load test.
+
+## History and donation usability
+
+Implemented primary-only rupee forms and Excel templates, generated identifiers, member and correction selection, IST presentation, contribution grid, draft review and protected document uploads. Existing posting logic, stored procedures, grants and schema revision 0011 retained. No edits to existing financial records.
+
+45 focused tests passed with one existing Starlette warning. Nine synthetic Edge pages checked at 390, 768 and 1440 pixels including conditional fields and entry controls. Both JavaScript syntax checks passed. Pinned MySQL 8.4.13 connection verified at port 3307. Restarted via tools.local_profile serve. Health, readiness, login, docs and both new static assets returned HTTP 200. No live financial writes or full live suite in this UI pass. Include the evidence directory in future backup and recovery checks.
+
+## Member overview and login completed locally
+
+Revision 0012 applied to teamfund_test and teamfund_dev after authenticated backup read-back and test rollback rehearsal. Both contained zero finalized historical records at migration. Original financial records and the eleven summary card queries remained unchanged. Added the primary-only team name, IST welcome, independent charts, champions, opt-in directory joining dates and renewable 30-day sessions. Confirmed the local signing key survives DPAPI reload.
+
+194 tests passed with live MySQL and January options, with one existing Starlette deprecation warning. Headless Edge checked two synthetic overview states and the directory at 390, 768, 1152 and 1440 pixels. All overview checks found eleven cards, the double-width final card and three rendered charts. A separate refresh-only synthetic session automatically rotated and survived closing and reopening Edge. No physical device reboot or 30-day elapsed-time test. Restarted the secure launcher. Health, ready, login, docs and the three new assets returned HTTP 200. Both listeners remain loopback only. No scheduler, lending, push or deployment.
+
+## Member payments, history and Annual Reports completed locally
+
+Added expandable monthly payment cards, advance balances, private receipts and authenticated UPI proof links. The searchable history groups transactions by original date. Annual Reports and its Excel and PDF downloads share one scoped grid. No migration, grant changes or financial record edits. Revision remains 0012.
+
+198 distinct tests passed including MySQL and January integration. The Windows account run passed 180, then 18 temporary-directory setup errors passed on rerun with a fresh workspace temp directory. Existing Starlette warning remains. Synthetic Edge checks covered all three pages at 390, 768, 1152 and 1440 pixels including detail expansion and page overflow. Restarted the secure local launcher. Health, readiness, login and payment CSS returned HTTP 200. Application and MySQL remain loopback only. No scheduler, live lending, push or deployment.
+
+## Member tools completed locally at 0013
+
+TeamPay year cards, loan and voting panels, report downloads, IST notifications with browser read markers, profile and registration privacy, lifetime additional income and dated register exports are implemented. Verified encrypted backup, disposable rollback, both upgrades and scope-limited UPDATE(gender). No existing gender or privacy backfill.
+
+203 distinct tests passed across runs. Initial 188 passed and 15 failures from an IST import corrected, then 48 regression cases and 47 focused cases passed including MySQL and January tests. Existing Starlette deprecation warning remains. Synthetic Edge checks covered 13 pages at 320, 360, 390, 430, 768, 1024, 1366 and 1920 pixels with populated charts, 11 original cards and cross-year UPI selection. Secure launcher restarted. Health, ready, registration and both new assets returned HTTP 200. No scheduler, live lending, push or deployment.
+
+## My Loans and combined Overview
+
+Integrated the three lifetime income cards into the member grid with a double-width final pair. Added member loan summaries, read-only historical cards, repayment progress and expandable details. Accounting review confirmed existing cash, bank, advance and reversal logic. No postings or schema changes required. 86 distinct focused tests passed across runs including MySQL. Edge checked both pages across eight widths, including expanded repayment controls and the desktop 4/4/4/2 arrangement.
+
+## Administrator workspace completed locally
+
+Primary-only chooser and session rotation, server-enforced personal mode, scoped payment and history selection, register downloads, grouped Fund Transactions and administrator styling implemented at revision 0013. No database migration or grant changes. Additional administrators retain existing privileges. The original primary role is used for contribution eligibility even in personal mode.
+
+208 tests passed including live MySQL and January integration with one existing Starlette warning. Focused reruns verified selected history, advances, proof denial, cash transfers and unchanged signed balances. Headless Edge exercised synthetic renders of 32 pages at eight widths, including navigation and member selection. Retests after sidebar animation resolved transient width measurements. Secure local launcher restarted with health, readiness, login and both administrator assets returning HTTP 200. Loopback listeners only. No scheduler, lending, push or deployment.
+
+## 2026-12-29 ? Local prelaunch checkpoint
+
+Prepared `v1.0-prelaunch` on main with the coordinated member and administrator redesign, tests, documentation, secure launcher and migrations through 0013. The latest workspace regression run passed 208 tests, including live MySQL checks. Responsive checks covered 32 synthetic views at eight widths. The local launcher returned HTTP 200 for health and readiness.
+
+A fresh encrypted backup of teamfund_dev and teamfund_test passed authenticated read-back. Both revision markers were 0013. Record counts and ledger balances were unchanged. The backup is stored outside Git in the protected TeamFund Backups directory. Checkpoint preparation involved no financial edits, permission changes or deployment.
+
+## Revision 0014 local update
+
+Added historical entry cards, documented loan totals, primary workspace restrictions and private member queries. Verified encrypted backups mysql84-pre0014-20261229T050347596989Z.tfbackup and mysql84-pre0014-20261229T051005205281Z.tfbackup outside Git. Selected record counts and signed totals by ledger account matched before and after both upgrades. Regression and focused reruns covered 213 passing cases including MySQL rollback checks. Headless Edge checked eight synthetic screens at 390, 768 and 1440 px, including card interaction. The secure restart returned HTTP 200 for health, readiness, login and the support stylesheet.
+
+## Historical loan receipts
+
+Added mandatory historical loan Total Paid with reconciliation and reversal coverage. 37 distinct history and operations tests passed across focused runs. No migration or existing financial edits. Secure restart returned 200 on health and readiness.
+
+## Pre-deployment QA, 29 December 2026
+
+The final run passed 219 tests, including 25 opt-in MySQL cases. Headless Edge passed 720 automated layout samples. Both schemas are on 0014. An encrypted TeamFund-only backup passed an isolated restore with matching selected counts and account sums. The secure server restart passed health and readiness. Release remains blocked. See QA_REPORT.md for the section breakdown, limitations and required Linux checks.
+
+### 2026-12-29 production rehearsal at 0014
+21 targeted tests passed across focused runs. Disposable Windows MySQL 8.4.13 passed selected role denials, restricted dump and ten-procedure recovery. Linux, live TLS, age and full role coverage remain release gates. See deploy/README.md.
+
+### Historical Records forms at 0014
+27 focused tests passed. Synthetic Edge checks at 390 and 1366 px covered five views and the linked receipt payload posted once through isolated HTTP handlers. Windows launcher restarted with health and readiness 200.
+
+Direct historical membership and inline saves use one authenticated transaction. Four focused tests passed. Desktop and mobile Edge checks used simulated inline responses.
+
+Historical routine saves use the authenticated primary session. Eight focused tests and six JavaScript confirmation routing checks passed, including mixed reversal protection.
+
+Historical loan payment details simplified. Six focused tests passed for direct saving, access, linked receipts, duplication, legacy reconciliation and reversals.

@@ -9,8 +9,8 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import CA_PATH, Settings
 
-CA_SHA256 = "9f96e999f50b9175553b5526bad3dd0812518ae75ff1c2b80e9cc374e1f6ab07"
-LEAF_SHA256 = "77f471c5aefb47a4b484ed4497a71574c774265616565684a5fcde7635ded694"
+CA_SHA256 = "2d43f53d21a71460b396fdbf62c5f1ae11809aea6d9fca8a18023004fde66740"
+LEAF_SHA256 = "5a16a0472ab1c872c27fa269e66a705971898422867e8ae2ab278ad5be7e5240"
 
 
 class LocalTLS(ssl.SSLContext):
@@ -18,7 +18,7 @@ class LocalTLS(ssl.SSLContext):
         # PyMySQL calls this before transmitting the authentication response.
         peer = super().wrap_socket(sock, **kwargs)
         try:
-            if peer.getpeername() != ("127.0.0.1", 3306):
+            if peer.getpeername() != ("127.0.0.1", 3307):
                 raise ssl.SSLCertVerificationError("Unexpected database peer")
             if hashlib.sha256(peer.getpeercert(binary_form=True)).hexdigest() != LEAF_SHA256:
                 raise ssl.SSLCertVerificationError("MySQL certificate changed")
@@ -38,7 +38,7 @@ def tls_context(settings: Settings) -> ssl.SSLContext:
     ctx.load_verify_locations(cadata=der)
     ctx.verify_mode = ssl.CERT_REQUIRED
     ctx.hostname_checks_common_name = False
-    ctx.check_hostname = not settings.local_tls_exception
+    ctx.check_hostname = True
     return ctx
 
 
@@ -49,8 +49,8 @@ def check_session(connection, settings):
                        "@@session.sql_mode, @@session.time_zone, VERSION()")
         user, schema, port, roles, mode, zone, version = cursor.fetchone()
         if (user != settings.db_user + "@127.0.0.1" or schema != settings.db_name
-                or port != 3306 or roles != "NONE" or zone != "+00:00"
-                or version.split("-")[0] != "8.0.32"
+                or port != 3307 or roles != "NONE" or zone != "+00:00"
+                or version.split("-")[0] != "8.4.13"
                 or not {"STRICT_TRANS_TABLES", "STRICT_ALL_TABLES"}.intersection(mode.split(","))):
             raise RuntimeError("Unexpected MySQL session")
         cursor.execute("SHOW SESSION STATUS LIKE 'Ssl_cipher'")

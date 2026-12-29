@@ -7,7 +7,7 @@
 <button type="submit">Save receiver</button></form></details></section>
 {% endif %}
 <section><h2>Direct UPI</h2>
-{% for credit in advance_credits %}
+{% if not officer %}{% for credit in advance_credits %}
 <p><strong>Advance credit {{money(credit.amount)}}</strong> · Receipt TF-{{credit.receipt}} · {{credit.month.strftime('%B %Y')}}. Reserved for future eligible contributions.</p>
 {% endfor %}
 {% if reconciliation %}
@@ -18,8 +18,10 @@
 {% if r.excess %}<small>{{money(r.excess)}} will carry forward as member credit.</small>{% endif %}</p>
 {% endfor %}
 {% endif %}
-{% if receiver %}
+{% endif %}{% if receiver %}
 <p><strong>{{receiver.name}}</strong> · {{receiver.vpa}}</p>
+{% if officer %}<p>{{'Direct UPI enabled' if receiver.live else 'Payments disabled'}} · Receiver configuration</p>
+{% if not policy %}<p>Monthly contributions await policy approval. <a href="/contributions">Review the first contribution cycle</a></p>{% endif %}{% endif %}
 {% if officer and receiver.live %}
 <details class="panel">
 <summary>Preview UPI QR</summary>
@@ -28,7 +30,7 @@
 <canvas id="upi-preview" data-intent="{{receiver.uri}}&amp;am=200.00" aria-label="₹200 UPI preview for {{receiver.name}}"></canvas>
 </details>
 {% endif %}
-{% if receiver.live %}<p role="status">Direct UPI enabled for local testing. If you already paid, submit proof only. Do not pay again.</p>
+{% if not officer %}{% if receiver.live %}<p role="status">Direct UPI enabled for local testing. If you already paid, submit proof only. Do not pay again.</p>
 {% else %}<p role="status">Payments disabled. The QR and UPI link are unavailable until authorized. Use synthetic evidence only.</p>{% endif %}
 {% from 'payment_fields.html' import evidence,intent with context %}
 {% if offers %}
@@ -37,7 +39,7 @@
 <form id="advance-proof" class="edit" method="post" action="/api/v1/sandbox/upi/submit" data-receiver="{{receiver.id}}" data-advance>
 <fieldset class="advance-months"><legend>Contribution months</legend>
 {% for offer in offers %}
-<div><label><input type="checkbox" data-month="{{offer.month}}" value="{{offer.amount}}"> {{offer.month.strftime('%B %Y')}} · {{money(offer.amount)}}</label>
+<div data-cycle="{{offer.month}}"><label><input type="checkbox" data-month="{{offer.month}}" value="{{offer.amount}}"> {{offer.month.strftime('%B %Y')}} · {{money(offer.amount)}}</label>
 <input disabled required type="number" aria-label="Rupees for {{offer.month.strftime('%B %Y')}}" min="0.01" step="0.01" inputmode="decimal" data-portion="{{offer.month}}" max="{{offer.amount//100}}.{{'%02d'|format(offer.amount%100)}}" value="{{offer.amount//100}}.{{'%02d'|format(offer.amount%100)}}"></div>
 {% endfor %}</fieldset>
 {{intent()}}
@@ -49,7 +51,7 @@
 {% if due %}
 <form id="upi-proof" class="edit" method="post" action="/api/v1/sandbox/upi/submit" data-receiver="{{receiver.id}}">
 <p>Enter rupees for one or more months. Leave other months blank.</p>
-{% for r in due %}<label>{{r.month.strftime('%B %Y')}} · {{money(r.pending)}} due
+{% for r in due %}<label data-cycle="{{r.month}}">{{r.month.strftime('%B %Y')}} · {{money(r.pending)}} due
 <input type="number" step="0.01" min="0" max="{{r.pending//100}}.{{'%02d'|format(r.pending%100)}}" inputmode="decimal" data-share="{{r.id}}"></label>{% endfor %}
 <output aria-live="polite">Payable ₹0.00</output>
 {% if receiver.live %}
@@ -65,6 +67,6 @@
 {% elif policy.start > today %}<p>The first contribution cycle starts in {{policy.start.strftime('%B %Y')}}.</p>
 {% elif slot and not policy.admins_pay %}<p>Administrators are exempt under the current policy.</p>{% endif %}
 {% endif %}
-{% else %}<p>The primary administrator has not configured a receiver.</p>{% endif %}
+{% endif %}{% else %}<p>The primary administrator has not configured a receiver.</p>{% endif %}
 </section>
 {% include 'upi_reviews.html' %}

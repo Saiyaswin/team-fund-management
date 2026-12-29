@@ -71,6 +71,11 @@ def test_advance_posting(api,december,monkeypatch,late):
         send(admin,"upi/approve",**approval)
     send(admin,"upi/approve",409,**approval)
     assert "Advance payment receipt" in member.get("/teampay").text
+    statement=member.get(f"/payments?year={key.year}").text
+    assert f"31-Dec-{key.year-1}" in member.get(f"/register-year?year={key.year}").text
+    assert "Fully allocated" in admin.get(f"/payments?person_id={uid}&year={key.year}").text
+    assert "Fully allocated" in statement and "Advance paid" in statement
+    assert member.get("/history").text.count('class="pay-entry"')==1
     with transaction(api.state.engine) as db:
         values=ledger.balances(db)
         assert values["bank"]==values["available"]==20000

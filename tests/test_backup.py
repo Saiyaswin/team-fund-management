@@ -33,3 +33,19 @@ def test_incomplete_dump_fails(monkeypatch, tmp_path):
         backup.seal(BytesIO(b"unfinished"), f)
     with pytest.raises(ValueError, match="Missing account state"):
         backup.verify(path)
+
+
+@pytest.mark.parametrize("missing", [None, "teamfund_test", "audit_events", "journal_lines"])
+def test_scoped_backup(monkeypatch, tmp_path, missing):
+    monkeypatch.setattr(backup, "protect", lambda value, decrypt=False: value)
+    path = tmp_path / "teamfund-mysql80-fixture.tfbackup"
+    sql = b"USE `teamfund_dev`; USE `teamfund_test`; CREATE TABLE `users`; CREATE TABLE `audit_events`; CREATE TABLE `journals`; CREATE TABLE `journal_lines`;\n-- Dump completed on test"
+    if missing:
+        sql = sql.replace(missing.encode(), b"missing")
+    with path.open("wb") as stream:
+        digest = backup.seal(BytesIO(sql), stream)
+    if missing:
+        with pytest.raises(ValueError):
+            backup.verify(path, teamfund=True)
+    else:
+        assert backup.verify(path, teamfund=True) == digest

@@ -5,7 +5,7 @@
 <form class="edit" data-cash data-claim method="post" action="/api/v1/sandbox/cash-submit">
 <input type="hidden" name="kind" value="{{kind}}">
 {% for key,(month,amount) in options.items() %}
-<label>{{month.strftime('%B %Y')}} · up to {{money(amount)}}<input type="number" data-cash-part name="part_{{key}}" min="0.01" step="0.01" max="{{amount/100}}" placeholder="₹ or leave blank"></label>{% endfor %}
+<label data-cycle="{{month}}">{{month.strftime('%B %Y')}} · up to {{money(amount)}}<input type="number" data-cash-part name="part_{{key}}" min="0.01" step="0.01" max="{{amount/100}}" placeholder="₹ or leave blank"></label>{% endfor %}
 <output>Allocated ₹0.00</output>
 <label>Cash paid (₹)<input type="number" name="amount" min="0.01" step="0.01" required></label>
 <label>Administrator who received cash<select required name="recipient"><option value="">Select administrator</option>

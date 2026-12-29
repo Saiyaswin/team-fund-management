@@ -7,10 +7,17 @@
 <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
 <link rel="stylesheet" href="/static/workspace.css">
 <link rel="stylesheet" href="/static/divine.css">
+{% if page=='loans' and not slot %}<link rel="stylesheet" href="/static/my_loans.css">{% endif %}
+{% if page=='member' %}<link rel="stylesheet" href="/static/member_progress.css">{% endif %}
 {% if monthly is defined and page in ['member','admin','reports'] %}<script defer src="/static/vendor/chart.js"></script>{% endif %}
-<script defer src="/static/team.js"></script><script defer src="/static/workspace.js"></script>
+{% if page in ['records','donations'] %}<link rel="stylesheet" href="/static/records.css"><script defer src="/static/records.js"></script>{% endif %}
+{% if page in ['payments','history','register-year'] %}<link rel="stylesheet" href="/static/payments.css">{% endif %}
+{% if page in ['help','queries'] %}<link rel="stylesheet" href="/static/queries.css">{% endif %}
+<link rel="stylesheet" href="/static/member_tools.css"><script defer src="/static/member_tools.js"></script>
+<script defer src="/static/session.js"></script><script defer src="/static/team.js"></script><script defer src="/static/workspace.js"></script>
 {% if page in ["teampay","loans"] %}<script defer src="/static/vendor/qrcode.js"></script>{% endif %}
-<script defer src="/static/finance.js"></script></head><body class="desk-app" data-screen="{{page}}">
+<script defer src="/static/finance.js"></script>{% if slot or request.state.can_switch %}<link rel="stylesheet" href="/static/admin.css">{% endif %}
+{% if slot %}<script defer src="/static/admin.js"></script>{% endif %}<link rel="stylesheet" href="/static/guide.css"></head><body class="desk-app{% if slot %} staff{% endif %}" data-screen="{{page}}">
 {% from "appearance.html" import themes,lotus,art,icon %}
 {% if slot and slot.is_primary %}
 <dialog id="confirm-change" aria-labelledby="change-title" class="rounded-3 p-4">
@@ -28,20 +35,21 @@
 <a class="visually-hidden-focusable" href="#content">Skip to content</a>
 <aside id="side"><a class="brand" href="/member">{{lotus()}} TeamFund</a>
 <small>{{('Primary admin' if slot.is_primary else 'Administrator') if slot else 'Member'}} workspace</small>
+{% if request.state.can_switch %}<a class="switch-space" href="/workspace">{{icon('ledger')}} Switch Workspace</a>{% endif %}
 <nav aria-label="Workspace">
-{% for key,label in labels.items() if key != ('member' if slot else 'admin') and (officer or key not in ["ledger","expenses","imports","contributions"]) %}
+{% for key,label in labels.items() if (key!="queries" or slot) and (key!="help" or not officer) and key != ('member' if slot else 'admin') and (officer or key not in ["ledger","expenses","imports","contributions","records","donations"]) %}
 <a href="/{{key}}" {% if page==key %}aria-current="page"{% endif %}>{{icon(key)}}{{label}}</a>
 {% endfor %}</nav>{{button('auth/logout','Sign out','outline')}}</aside>
 <button type="button" id="scrim" aria-label="Close navigation" hidden></button><main id="content">
 <header><button id="menu" aria-controls="side" aria-expanded="true" aria-label="Toggle navigation"><svg aria-hidden="true" width="19" height="19" stroke="currentColor" stroke-width="2"><path d="M1 3h17M1 9h13M1 15h17"/></svg></button><strong>{{labels[page]}}</strong>
 <div class="actions">{{themes()}}
 <a href="/notifications" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 2H3zM10 21h4"/></svg>{% if outstanding or pending or alerts %} •{% endif %}</a>
-<a href="/profile" class="avatar" aria-label="My profile">{{user.first[0]|upper}}{{user.last[0]|upper}}</a></div></header>
+{% if officer %}<a href="/forgot" class="avatar" aria-label="Reset password" title="Reset password">{{icon('privacy')}}</a>{% else %}<a href="/profile" class="avatar" aria-label="My profile">{{user.first[0]|upper}}{{user.last[0]|upper}}</a>{% endif %}</div></header>
 <div id="notice" role="alert" hidden tabindex="-1"></div>
 {% macro advance_section() %}
 {% if verified_credits %}<section><h2>Verified advance credits · all years</h2>
-{% for r,key,amount in verified_credits %}<p>{{key.strftime('%B %Y')}} · {{money(amount)}} · {{r.details.asset|title}} · TF-{{r.id}} · Received {{r.business_date}}</p>{% endfor %}
-<p>Reserved until allocated. <a href="/register-year?year={{verified_credits[0][1].year}}">View annual register</a></p></section>{% endif %}
+{% for r,key,amount in verified_credits %}<p>{% if officer %}Member #{{r.member}} · {% endif %}{{key.strftime('%B %Y')}} · {{money(amount)}} · {{r.details.asset|title}} · TF-{{r.id}} · Received {{r.business_date}}</p>{% endfor %}
+<p>Reserved until allocated. <a href="/register-year?year={{verified_credits[0][1].year}}">View Annual Reports</a></p></section>{% endif %}
 {% endmacro %}
 {% if page not in ['admin','member'] %}{{advance_section()}}{% endif %}
 {% macro cash_sections() %}
@@ -52,70 +60,94 @@
 {% endmacro %}
 {% if page=='teampay' %}{{cash_sections()}}{% endif %}
 {% if page in ['admin','member'] %}
-<section class="hero">{{art()}}<small>{{today.strftime('%B %Y')}} · Team overview</small><h1>Welcome, {{user.first}}.</h1>
-{{notice()}}<a href="/payments">Review my payments →</a></section>
+{% if page=='member' %}<h1 class="overview-name">{{overview.team}}</h1>{% endif %}
+<section class="hero">{{art()}}{% if page=='member' %}<small>{{overview.today.strftime('%A, %d %B %Y')}}</small>
+<h1>Welcome, {{user.first}} {{user.last}}</h1>
+<p>{% if past.periods %}Member since: {{ui.day_label(past.periods[0].day)}}{% else %}Joining date not updated{% endif %}</p>
+{% else %}<small>{{today.strftime('%B %Y')}} · Team overview</small><h1>Welcome, {{user.first}} {{user.last}}</h1>{% endif %}
+{{notice()}}<a href="/payments">{{'Review payments' if slot else 'Review my payments'}} →</a></section>
 <div class="tiles">
 {% for label,value in [('Month collected',current.paid),('Year collected',annual.paid),('Month pending',current.pending),('Year pending',annual.pending),('Interest received',-balance.interest),('Outstanding principal',balance.principal),('Pending interest',balance.interest_due),('Cash in hand',balance.cash),('Bank balance',balance.bank),('Reserved advances',-balance.advances),('Available balance',balance.available)] %}
+{% if loop.last %}
+{% for title,total,symbol in [('Total Donations',-balance.donations,'payments'),('Other Income',-balance.other_income,'ledger'),('Combined Additional Income',-balance.donations-balance.other_income,'reports')] %}
+<article class="income-card{% if loop.last %} income-combined{% endif %}">{{icon(symbol)}}<small>{{title}} &middot; Lifetime</small><strong>{{money(total)}}</strong></article>
+{% endfor %}
+{% endif %}
 <article>{{icon(['payments','register-year','history','register-year','reports','loans','history','teampay','loans','privacy','teampay'][loop.index0])}}<small>{{label}}</small><strong>{{money(value) if value!=none else 'Unavailable'}}</strong></article>{% endfor %}</div>
+{% if page=='member' %}{% include 'member_progress.html' %}<script defer src="/static/member_progress.js"></script>
+{% else %}
+<nav class="admin-shortcuts" aria-label="Administration tools">
+{% for key,label in [('members','Members'),('teampay','Verify payments'),('payments','Payments'),('register-year','Annual Reports'),('records','Historical records'),('donations','Donations & Other Income'),('expenses','Expenses'),('ledger','Reconciliation')] if officer or key not in ['ledger','expenses','records','donations'] %}
+<a href="/{{key}}">{{icon(key)}}{{label}}</a>{% endfor %}</nav>
 <section><h2>Contribution progress · {{year}}</h2><p>By obligation month, including partial payments. Reserved advances are excluded from available funds. Annual target {{money(annual.due)}}. {{'Financial actions disabled.' if request.app.state.production else 'Testing mode · Loan activity is simulated. Live lending is disabled.'}} Available balance includes cash and bank, excluding clearing and loans.</p>
 {% if annual.due %}<progress aria-label="Contribution progress" value="{{annual.paid}}" max="{{annual.due}}"></progress>{% else %}<p class="quiet">No contributions issued for this year.</p>{% endif %}
 <div class="chart"><canvas id="trend" aria-label="Monthly paid and pending amounts, data in table below" role="img"></canvas></div>
 <details><summary>Monthly figures</summary><table><thead><tr><th>Month</th><th>Target</th><th>Paid</th><th>Pending</th></tr></thead>
 <tbody>{% for row in monthly %}<tr data-paid="{{row.paid}}" data-pending="{{row.pending}}"><th>{{months[loop.index0]}}</th><td>{{money(row.due)}}</td><td>{{money(row.paid)}}</td><td>{{money(row.pending)}}</td></tr>{% endfor %}</tbody></table></details></section>
+{% if not officer and (past.periods or my_history) %}<details class="panel"><summary>My historical records</summary>{% include 'history_summary.html' %}</details>{% endif %}
 {% if page=='admin' %}{% include 'management.html' %}{% if officer %}<section><a href="/ledger">Fund Transactions</a> · <a href="/expenses">Record expense</a> · <a href="/teampay">Verify collections</a></section>{% endif %}{% endif %}
 {% if page=='admin' %}{{cash_sections()}}{{advance_section()}}{% endif %}
-{% if page=='member' %}{{advance_section()}}{% endif %}
+{% endif %}
 {% elif page=='members' %}
 {% if person %}<a href="/members">← Directory</a><section><h1>{{person.name or 'Member #'~person.id}}</h1>
 {% if person.email %}<p>{{person.email}} · {{person.mobile}}</p>{% endif %}
 {% for key,values in person.shared.items() %}<h2>{{fields[key]}}</h2><p>{{values|join(' • ') or 'No records'}}</p>{% endfor %}
 <p>Only information shared with you is shown.</p></section>
-{% else %}<h1>Member directory</h1><form method="get" class="filters"><label>Shared name or member number<input name="q" value="{{q}}" maxlength="191"></label>
+{% else %}<h1>Member directory</h1>
+{% if slot %}<details class="panel"><summary>Membership requests and member access</summary>{% include 'management.html' %}</details>{% endif %}<form method="get" class="filters"><label>Shared name or member number<input name="q" value="{{q}}" maxlength="191"></label>
 <label>Contribution activity<select name="scope">{% for option in ['all','active','inactive'] %}<option value="{{option}}" {% if scope==option %}selected{% endif %}>{{option|title}} Members</option>{% endfor %}</select></label><button>Search</button></form>
 <p>Activity reflects contribution history only. Activity filters omit private statuses.</p>
-<section>{% for p in directory %}<div class="person"><div class="text-break"><a href="/members/{{p.id}}">{{p.name or 'Member'}} #{{p.id}}</a>
-<small>{% if p.email %}{{p.email}} · {{p.mobile}}{% else %}Private contact{% endif %}</small></div>
-<span>{{p.activity|title if p.activity else 'Private activity'}}</span></div>{% else %}No matches. Try another name or number.{% endfor %}</section>{% endif %}
+<div class="directory-heading"><span>{{icon('members')}} Directory results</span><strong>{{directory|length}}</strong></div>
+<div class="directory-list">{% for p in directory %}<section class="directory-card">
+<div class="directory-person"><span aria-hidden="true" class="monogram">{{p.name[0]|upper if p.name else icon('privacy')}}</span><div class="text-break"><a href="/members/{{p.id}}">{{p.name or 'Member'}} #{{p.id}}</a>
+<small>{% if p.email %}{{p.email}} · {{p.mobile}}{% else %}Private contact{% endif %}</small><small>Joined · {{p.joined.strftime('%d %B %Y') if p.joined else 'Not updated'}}</small></div>
+</div><span class="activity-label" data-level="{{p.activity or 'private'}}">{{p.activity|title if p.activity else 'Private activity'}}</span>
+{% if officer %}<div class="actions"><a href="/payments?person_id={{p.id}}">Payments</a><a href="/history?person_id={{p.id}}">History</a></div>{% endif %}
+</section>{% else %}<section>{{icon('members')}} No matches. Try another name or number.</section>{% endfor %}</div>{% endif %}
 {% elif page=='profile' %}
-<h1>{{user.first}} {{user.last}}</h1><section><h2>Member #{{user.id}}</h2><p>{{user.email}} · {{user.mobile}}</p>
+<h1>{{user.first}} {{user.last}}</h1><div class="member-panels"><article><h2>Member #{{user.id}}</h2><small>Original joining date</small><strong>{{joined.strftime('%d %B %Y') if joined else 'Not updated'}}</strong>{% if membership_status %}<small>Membership status</small><strong>{{membership_status}}</strong>{% endif %}<small>Managed by primary administrators</small></article>
+<article><h2>Account security</h2><a href="/forgot">Reset password</a><br><a href="/privacy">Privacy settings</a></article></div><section><h2>Contact information</h2><p>{{user.email}} · {{user.mobile}}</p>
 <p>Paid {{money(personal.paid)}} · Outstanding {{money(personal.pending)}} · <a href="/history">My transactions</a> · <a href="/loans">Loan availability</a></p>
-<form method="post" action="/api/v1/me/profile" class="edit">
+</section><section><h2>Personal details</h2><form method="post" action="/api/v1/me/profile" class="edit">
 {% for key,title,val in [('first','First name',user.first),('last','Last name',user.last),('age','Age',profile.age),('address','Address',profile.address)] %}
 <label>{{title}}<input name="{{key}}" value="{{val or ''}}" {% if key in ['first','last'] %}required maxlength="191"{% elif key=='age' %}type="number" min="1" max="130"{% else %}maxlength="500"{% endif %}></label>{% endfor %}
-<button type="submit">Save profile</button><a href="/privacy">Manage sharing →</a></form></section>
+{% include 'gender.html' %}<button type="submit">Save profile</button><a href="/privacy">Manage sharing →</a></form></section>
 {% elif page=='privacy' %}
-<h1>Choose who sees what</h1><p>Each section defaults to All active members. Only verified, approved members with active accounts can see shared information. Save each section separately. Age and address stay private. Authorized administrators can see records required for their duties.</p>
+<h1>Choose who sees what</h1>
+<p>Save each setting separately. Only approved, active members can see what you share. Authorized administrators retain the access required for their duties.</p>
+<div class="privacy-note">{{icon('privacy')}} <span>Your age, address and gender stay private. Your joining date is private until you share it.</span></div>
+<div class="sharing-grid">
 {% for key,label in fields.items() %}{% set rule=rules[key] %}
-<section><h2>{{label}}</h2><form method="post" action="/api/v1/me/privacy">
-<input type="hidden" name="field" value="{{key}}"><label>Visibility for {{label}}<select name="audience">{% for value in ['private','selected','all'] %}<option value="{{value}}" {% if rule.audience==value %}selected{% endif %}>{{value|title}}{{' active members' if value!='private'}}</option>{% endfor %}</select></label>
+<section class="sharing-card"><div class="sharing-badge">{{icon('privacy' if rule.audience=='private' else 'members')}} Saved &middot; {{'Only me' if rule.audience=='private' else 'Selected members' if rule.audience=='selected' else 'All active members'}}</div>
+<h2>{{label}}</h2><form method="post" action="/api/v1/me/privacy">
+<input type="hidden" name="field" value="{{key}}"><label>Who can see this?<select aria-label="Visibility for {{label}}" name="audience">{% for value in ['private','selected','all'] %}<option value="{{value}}" {% if rule.audience==value %}selected{% endif %}>{{value|title}}{{' active members' if value!='private'}}</option>{% endfor %}</select></label>
 <fieldset><legend>Recipients for selected visibility</legend>{% for p in directory if p.id!=user.id %}<label><input name="viewers" type="checkbox" value="{{p.id}}" {% if p.id in rule.viewers %}checked{% endif %}> {{p.name or 'Member'}} #{{p.id}}</label>{% else %}No other active members{% endfor %}</fieldset>
-<button type="submit">Save visibility</button></form></section>{% endfor %}
+<button type="submit">Save visibility</button></form></section>{% endfor %}</div>
 {% elif page=='contributions' %}
 {% include 'contributions.html' %}
 {% elif page in ['payments','notifications'] %}
-<h1>{{labels[page]}}</h1>{% if page=='payments' %}{{notice()}}{% endif %}
+<h1>{{labels[page]}}</h1>{% if page=='payments' %}{% include 'payments.html' %}{{notice()}}{% endif %}
 {% if slot %}<a href="/admin">Check membership requests →</a>{% endif %}
 {% if page=='notifications' %}{% include 'operations.html' %}{% endif %}
-{% for alert in alerts %}<p>{{alert}}</p>{% endfor %}<section><h2>Outstanding months</h2><form method="post" action="/api/v1/teampay/preview">
+{% if page=='notifications' %}{% include 'notice_cards.html' %}{% endif %}{% if not person_id and not officer %}<section><h2>Outstanding months</h2><form method="post" action="/api/v1/teampay/preview">
 {% for r in outstanding %}<label class="person"><span><input type="checkbox" name="ids" value="{{r.id}}"> {{r.month.strftime('%B %Y')}} · {{r.status}}</span>{{money(r.pending)}}</label>{% else %}No outstanding obligations.{% endfor %}
 {% if outstanding %}<button type="submit">Preview combined amount</button>{% endif %}</form>
-<p>{% if not request.app.state.production %}<a href="/teampay">Open TeamPay →</a>{% endif %} This preview does not transfer funds.</p></section>
-{% elif page=='history' %}
-<h1>Payment history</h1><form method="get" class="filters">{{year_filter()}}<label>Month<select name="period"><option value="0">All</option>{% for m in months %}<option value="{{loop.index}}" {% if period==loop.index %}selected{% endif %}>{{m}}</option>{% endfor %}</select></label>
-<label>Payment method<select name="method"><option value="">All</option>{% for m in methods %}<option {% if m==method %}selected{% endif %}>{{m}}</option>{% endfor %}</select></label><button>Filter</button></form>
-<section>{% for r in records %}<div class="person"><div>{{r.month.strftime('%B')}} · <span class="state">{{r.status}}</span>{{events(r)}}</div>Paid {{money(r.paid)}} / {{money(r.due)}} · Pending {{money(r.pending)}}</div>{% else %}No matching obligations.{% endfor %}</section>
-{% if cash_history %}<section><h2>Cash receipts by date received</h2>
-<p>Advance receipts are applied to the register when their months begin.</p>
-{% for r in cash_history %}<details class="text-break"><summary>TF-{{r.id}} · {{r.business_date}} · {{money(r.amount)}} · {{r.kind|title}}</summary>
-<p>Cash voucher {{r.details.cash_ref}}</p>{% for part in r.details.months %}<p>{{part.month[:7]}} · {{money(part.amount)}}</p>{% endfor %}</details>{% endfor %}
-</section>{% endif %}
+<p>{% if not request.app.state.production %}<a href="/teampay">Open TeamPay →</a>{% endif %} This preview does not transfer funds.</p></section>{% endif %}
+{% elif page=='history' %}{% include 'payments.html' %}
 {% elif page=='register-year' %}
-<h1>{{'Team' if manage else 'My'}} annual register</h1><form method="get" class="filters">{{year_filter()}}<button>Apply</button></form>
-<p><a href="/api/v1/reports/register/xlsx?year={{year}}">Download Excel register</a> · <a href="/reports">All reports</a></p><section><p>Target {{money(annual.due)}} · Collected {{money(annual.paid)}} · Pending {{money(annual.pending)}}</p>
+<h1>Annual Reports</h1><form method="get" class="filters"><label>Year<select name="year">{% for y in years %}<option {% if y==year %}selected{% endif %}>{{y}}</option>{% endfor %}</select></label><button>Apply</button></form>
+<h2>{{'Team annual register' if manage or officer else 'My contributions'}} &middot; {{year}}</h2>
+{% if slot %}<section class="report-download"><div>{{icon('reports')}}<h2>Download Reports</h2><small>{{year}} &middot; {{'Team register' if manage or officer else 'Personal register'}}</small></div><div class="actions"><a href="/api/v1/reports/register/xlsx?year={{year}}">Download Excel</a><a href="/api/v1/reports/register/pdf?year={{year}}">Download PDF</a><a href="/reports">All reports</a></div></section>
+{% else %}<p><a href="/api/v1/reports/register/xlsx?year={{year}}">Download Excel register</a> &middot; <a href="/api/v1/reports/register/pdf?year={{year}}">Download PDF</a> · <a href="/reports">All reports</a></p>{% endif %}<section><p>Target {{money(annual.due)}} · Collected {{money(annual.paid)}} · Pending {{money(annual.pending)}}</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Annual payment grid"><table><thead><tr><th>Member</th>{% for m in months %}<th>{{m}}</th>{% endfor %}<th>Annual paid</th><th>Outstanding</th></tr></thead>
-<tbody>{% for uid,row in grid.items() %}<tr><th>#{{uid}}</th>{% for i in range(1,13) %}<td>{% if i in row %}<span class="state">{{row[i].status}}</span><small>{{money(row[i].paid)}} / {{money(row[i].due)}}</small>{{events(row[i])}}{% else %}Unissued{% endif %}{% if credits.get((uid,i)) %}<small>Advance credit {{money(credits[(uid,i)])}}</small>{% endif %}</td>{% endfor %}<td>{{money(individual[uid].paid)}}</td><td>{{money(individual[uid].pending) if individual[uid].pending else ('Cleared' if row else 'Unissued')}}</td></tr>{% else %}<tr><td colspan="15">No obligations issued.</td></tr>{% endfor %}</tbody>
+<tbody>{% for uid,row in grid.items() %}<tr><th>#{{uid}}</th>{% for i in range(1,13) %}<td>{% if i in row %}<span class="state">{{row[i].status}}</span><small>{{money(row[i].paid)}} / {{money(row[i].due)}}</small>{% set cell=row[i] %}{% if cell.events %}
+{% if cell.events|length>1 %}{% if cell.completed %}<strong>Completed {{cell.completed}}</strong>{% endif %}<details><summary>{{cell.events|length}} transactions</summary>{% endif %}
+{% for e in cell.events %}<strong>{{e.label}}</strong><small>{{money(e.amount)}} &middot; {{e.method}}</small>{% endfor %}
+{% if cell.events|length>1 %}</details>{% endif %}{% endif %}{% else %}{{missing[uid,i]}}{% endif %}{% if credits.get((uid,i)) %}<small>Advance credit {{money(credits[(uid,i)])}}</small>{% endif %}</td>{% endfor %}<td>{{money(individual[uid].paid)}}</td><td>{{money(individual[uid].pending) if individual[uid].pending else ('Cleared' if row else 'Unissued')}}</td></tr>{% else %}<tr><td colspan="15">No obligations issued.</td></tr>{% endfor %}</tbody>
 <tfoot>{% for key in ['paid','pending'] %}<tr><th>{{key|title}}</th>{% for m in monthly %}<td>{{money(m[key])}}</td>{% endfor %}<td colspan="2">{{money(annual[key])}}</td></tr>{% endfor %}</tfoot></table></div></section>
+{% elif page in ['help','queries'] %}{% include 'queries.html' %}
 {% elif cash_page %}{% include "cash.html" %}
+{% elif page in ['records','donations'] %}{% include 'records.html' %}
 {% elif page in ['reports','imports'] %}{% include 'operations.html' %}
 {% else %}{% include "finance.html" %}{% endif %}
 <footer>TeamFund · {{'Release preparation · Financial actions disabled' if request.app.state.production else 'Local development · Synthetic data only'}}</footer></main></body></html>

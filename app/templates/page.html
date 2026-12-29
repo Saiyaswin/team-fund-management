@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
 <link rel="stylesheet" href="/static/team.css">
 <link rel="stylesheet" href="/static/divine.css">
-<script defer src="/static/team.js"></script>
-</head>
+<script defer src="/static/session.js"></script><script defer src="/static/team.js"></script>
+<link rel="stylesheet" href="/static/guide.css"></head>
 <body class="public" data-screen="{{page}}">
 {% from "appearance.html" import themes,lotus,art,icon %}
 {% macro button(action, label, variant='') -%}
@@ -53,7 +53,7 @@
 {% if page=='register' %}<div class="pair">{{field('first','First name','text','given-name')}}{{field('last','Last name','text','family-name')}}</div>{% endif %}
 {% if page in ['login','forgot','register'] %}{{field('email','Email address','email','email',false,'you@example.com')}}{% endif %}
 {% if page=='register' %}<div class="pair">{{field('mobile','Mobile number','tel','tel',false,'+91 or 10 digits')}}{{field('age','Age','number','off',true)}}</div>
-{{field('address','Address','text','street-address',true)}}{% endif %}
+{{field('address','Address','text','street-address',true)}}{% include 'gender.html' %}{% endif %}
 {% if page=='verify' %}
 {% if mail_failed %}<p role="alert">Delivery failed. Check the mail configuration and request another code after the cooldown.</p>{% endif %}
 <label for="email">Registered email</label>

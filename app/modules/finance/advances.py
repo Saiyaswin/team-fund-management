@@ -3,7 +3,7 @@ from datetime import date
 from sqlalchemy import select
 from app.modules.contributions import service as fund
 from app.modules.identity.models import User
-from app.modules.identity.service import slot_for
+from app.modules.identity.service import actual_slot
 from . import ledger
 from .models import Journal, Order, Split, CashSubmission
 from .upi_models import Submission
@@ -15,7 +15,7 @@ HORIZON=12
 def eligible(db,user,key):
     policy=db.scalar(select(fund.Policy))
     return (policy and key>=policy.start and user.state=="ACTIVE" and user.verified_at
-            and user.decided_at and (policy.admins_pay or not slot_for(db,user.id))
+            and user.decided_at and (policy.admins_pay or not actual_slot(db,user.id))
             and (policy.join_month or fund.month(user.decided_at)<key))
 
 

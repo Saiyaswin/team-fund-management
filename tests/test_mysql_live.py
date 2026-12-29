@@ -82,10 +82,16 @@ def test_mysql_signup_verification(connection):
     unique = uuid4().hex
     entry = Registration(first="Synthetic", last="Tester", email=unique+"@example.test",
                          mobile="+91"+str(uuid4().int)[:10], password=unique,
-                         confirm_password=unique, age=30, address="Fixture")
+                         confirm_password=unique, age=30, address="Fixture",gender="Female")
     with Session(connection, join_transaction_mode="create_savepoint") as db:
         _, _, code, _ = service.register(db, entry)
         assert service.verify_email(db, Verification(email=entry.email,token=code))
+        from app.modules.identity.auth_models import Profile
+        from app.modules.members.service import Rule,FIELDS
+        profile=db.scalar(select(Profile).join(User).where(User.email==entry.email))
+        assert profile.gender=="Female"
+        assert len(db.scalars(select(Rule).where(Rule.owner==profile.user_id,Rule.audience=="private")).all())==len(FIELDS)
+        profile.gender="Other"
         db.flush()
         assert db.scalar(select(User.state).where(User.email == entry.email)) == service.PENDING
         db.rollback()
@@ -238,3 +244,153 @@ def test_scoped_rate_views(connection):
         db.rollback()
     assert connection.scalar(text("SELECT COUNT(*) FROM loan_rate_settings"))==0
     assert connection.scalar(select(fund.Policy.id)) is None
+
+
+def test_history_session_denials(connection):
+    for table in ("historical_records","historical_logins","member_overview"):
+        with pytest.raises(DBAPIError) as error:
+            connection.exec_driver_sql("SELECT * FROM "+table+" LIMIT 0")
+        assert error.value.orig.args[0] in (1142,1143)
+    params=(1,uuid4().hex)
+    assert not connection.exec_driver_sql("CALL history_read(%s,%s,1)",params).all()
+    assert not connection.exec_driver_sql("CALL history_people(%s,%s)",params).all()
+    assert connection.exec_driver_sql("CALL history_append(%s,%s,'DENIED',NULL,NULL,'x')",params).rowcount==0
+
+
+
+def test_query_grants_and_rollback(connection):
+    from sqlalchemy.orm import Session
+    from app.modules.members.query_models import Conversation, Message, Seen
+    with Session(connection,join_transaction_mode="create_savepoint") as db:
+        at=datetime.now(UTC)
+        u=User(first="Support",last="Test",email=uuid4().hex+"@example.test",mobile=uuid4().hex,
+               state="ACTIVE",password_hash="disabled",created_at=at,verified_at=at)
+        db.add(u)
+        db.flush()
+        t=Conversation(member=u.id,subject="Test",category="Account",status="Open",updated_at=at)
+        db.add(t)
+        db.flush()
+        m=Message(sender=u.id,thread=t.id,body="Private test",created_at=at)
+        db.add(m)
+        db.flush()
+        t.status="Resolved"
+        db.add(Seen(thread=t.id,reader=u.id,latest=m.id))
+        db.flush()
+        assert db.scalar(select(Message.body).where(Message.id==m.id))=="Private test"
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql("UPDATE query_messages SET body='changed' WHERE id=%s",(m.id,))
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql("DELETE FROM member_queries WHERE id=%s",(t.id,))
+        db.rollback()
+
+
+def test_mysql_history_roundtrip(connection):
+    from datetime import timedelta
+    from sqlalchemy.orm import Session
+    from app.modules.identity.auth_models import LoginSession
+    from app.modules.identity import service
+    from app.modules.operations import history as h
+    from app.modules.operations.models import Batch
+    from app.modules.identity.security import Denied
+    from test_history import entries
+
+    with Session(connection,join_transaction_mode="create_savepoint") as db:
+        at=datetime.now(UTC)
+        uid=uuid4().hex
+        u=User(first="History",last="Fixture",email=uid+"@example.test",mobile=uid,state="ACTIVE",
+               password_hash="disabled",created_at=at,verified_at=at,decided_at=at)
+        db.add(u)
+        db.flush()
+        approver=User(first="Approver",last="Fixture",email=uuid4().hex+"@example.test",mobile=uuid4().hex,
+                      state="ACTIVE",password_hash="disabled",created_at=at,verified_at=at,decided_at=at)
+        db.add(approver)
+        db.flush()
+        u.decided_by=approver.id
+        session=LoginSession(user_id=u.id,jwt_id=uuid4().hex*2,refresh_digest=uuid4().hex*2,
+                             expires_at=at+timedelta(minutes=10))
+        db.add(session)
+        db.flush()
+        db.info["history_session"]=(u.id,session.jwt_id)
+        with pytest.raises(Denied):
+            h.candidates(db,u)
+        assert db.execute(text("CALL overview_name(:id,:sid,'Blocked')"),dict(id=u.id,sid=session.jwt_id)).rowcount==0
+        assert db.execute(text("CALL history_append(:id,:sid,'DENIED',NULL,NULL,'x')"),
+                          dict(id=u.id,sid=session.jwt_id)).rowcount==0
+        db.execute(text("INSERT INTO second_primary (slot,user_id,appointed_by,appointed_at) "
+                        "VALUES (8,:id,:actor,UTC_TIMESTAMP(6))"),dict(id=u.id,actor=approver.id))
+        assert u.id not in h.candidates(db,u)
+        service.audit(db,"login",u,u.id)
+        db.flush()
+        assert u.id in h.candidates(db,u)
+        from app.modules.members import overview
+        overview.rename(db,u,"Fixture Team")
+        assert overview.read(db,u)==("Fixture Team",{})
+        rows=entries(u.id)[:5]
+        rows[0].update(last="2025-10",end="2025-11-03")
+        bid=h.stage(db,u,rows)
+        h.confirm(db,u,bid,db.get(Batch,bid).digest)
+        assert len(h.records(db,u,True))==5
+        from app.modules.members import payments
+        from app.modules.operations import reports
+        statement=h.records(db,u,statement=True)
+        tx=payments.transactions(db,u,[],statement)
+        assert len(tx)==4 and sum(t["amount"] for t in tx if t["parts"])==30000
+        annual=reports.annual_grid(db,u,2025,False,False)
+        assert annual["annual"]==dict(due=40000,paid=30000,pending=10000)
+        assert annual["grid"][u.id][10]["status"]=="Partially paid"
+        assert annual["missing"][u.id,12]=="Not a member"
+        assert h.fund.cycle_eligible(db,u.id,h.day("2025-10-01"))
+        assert not h.fund.cycle_eligible(db,u.id,h.day("2027-01-01"))
+        assert h.summary(db,u,h.records(db,u))["historical"]==30000
+        assert overview.read(db,u)[1]["2025-09"]["paid"]==20000
+        assert overview.joining_dates(db,u.id)[u.id]==h.day("2025-09-02")
+        assert db.execute(text("CALL overview_champions(:id,:sid)"),dict(id=u.id,sid=session.jwt_id)).all()==[]
+        from app.modules.identity.security import Security
+        service.renew(db,Security(),u,session)
+        db.flush()
+        with pytest.raises(Denied):
+            overview.read(db,u)
+        assert not overview.joining_dates(db,u.id)
+        session.revoked_at=at
+        db.flush()
+        assert not h.records(db,u)
+        db.rollback()
+
+
+def test_history_concurrent_journal_retry(connection):
+    """A second writer cannot reserve the same key until the first rolls back."""
+    from concurrent.futures import ThreadPoolExecutor
+    from sqlalchemy.orm import Session
+    from app.modules.finance import ledger
+    from app.modules.finance.models import Journal
+
+    key="history:"+uuid4().hex
+    def post(db):
+        token=uuid4().hex
+        u=User(first="Synthetic",last="Race",email=token+"@example.invalid",mobile=token,
+               password_hash="disabled",state="PENDING",created_at=datetime.now(UTC))
+        db.add(u)
+        db.flush()
+        return ledger.post(db,u,"history donation",key,key.upper(),ledger.today(),
+                           {"cash":100,"donations":-100},{})
+
+    with Session(connection,join_transaction_mode="create_savepoint") as db:
+        post(db)
+        def contender():
+            with connection.engine.connect() as other,Session(other) as second:
+                other.exec_driver_sql("SET SESSION innodb_lock_wait_timeout=1")
+                try:
+                    post(second)
+                except DBAPIError as error:
+                    assert error.orig.args[0]==1205
+                    second.rollback()
+                else:
+                    pytest.fail("A competing journal reserved the same source")
+        with ThreadPoolExecutor(max_workers=1) as workers:
+            workers.submit(contender).result(timeout=15)
+        db.rollback()
+    connection.rollback()
+    with Session(connection) as retry:
+        assert post(retry).id
+        retry.rollback()
+    assert connection.scalar(select(Journal.id).where(Journal.event_key==key)) is None

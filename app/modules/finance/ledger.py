@@ -7,7 +7,7 @@ from app.modules.contributions.service import IST, money
 from .models import Journal, Line, Notice, Entry, Review
 
 ASSETS = ("cash","bank","clearing","principal","interest_due")
-ACCOUNTS = ASSETS + ("contributions","advances","interest","expenses","fees","accrued")
+ACCOUNTS = ASSETS + ("contributions","advances","interest","expenses","fees","accrued","unallocated","donations","other_income","opening")
 
 
 def require(condition, message="Invalid or already processed transaction."):
@@ -62,7 +62,7 @@ def post(db, user, kind, key, evidence, day, lines, details, **links):
     db.add(entry)
     db.flush()
     db.add_all(Line(journal=entry.id,account=k,delta=v) for k,v in lines.items())
-    if entry.member:
+    if entry.member and not kind.startswith("history "):
         label="Cash payment approved" if details.get("claim") else "Cash payment received" if details.get("cash_ref") else f"Sandbox {kind}"
         notify(db,entry.member,key,f"{label} · TF-{entry.id} · {money(entry.amount)}")
     db.flush()

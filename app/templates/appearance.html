@@ -19,6 +19,11 @@
 'member':'M3 10l9-7 9 7v11h-7v-7h-4v7H3z',
 'members':'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 6m0 5q5 1 4 6',
 'payments':'M3 6h18v13H3zM3 10h18M7 15h3',
+'donations':'M14 11 9.6 6.8C6 3.1 11.2 0 14 3.7 16.8 0 22 3.1 18.4 6.8Z M2 13h4v8H2z M6 14h4l4 2h2a2 2 0 0 1-2 2h-3m5-2 4-2a1.6 1.6 0 0 1 1 3l-7 4H9l-3-1',
+'month':'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17h1m3 0h1',
+'recorded':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
+'save':'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v6h9V3M7 21v-8h10v8',
+'close':'M6 6l12 12M18 6 6 18',
 'history':'M3 10a9 9 0 1 1 1 7M3 5v5h5m4-3v5l4 2',
 'register-year':'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M9 10v11m6-11v11M3 15h18',
 'teampay':'M21 9H4a2 2 0 0 1 0-4h14v4M2 7v12h19V9M21 12h-6v4h6',
@@ -32,5 +37,5 @@
 'imports':'M12 17V3M6 9l6-6 6 6M3 15v6h18v-6',
 'privacy':'M12 2l9 4q0 12-9 16Q3 18 3 6zM8 11l3 3 5-5',
 'contributions':'M4 6h16M4 12h16M4 18h16M9 4v4m7 2v4M7 16v4'} %}
-<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{paths[key]}}"/></svg>
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"{% if key in ['records','donations'] %} color="var(--accent)"{% endif %}><path d="{{paths['history' if key=='records' else key]}}"/></svg>
 {% endmacro %}

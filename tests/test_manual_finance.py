@@ -85,7 +85,10 @@ def approved(team,api,monkeypatch,request):
     at=loans.now()
     monkeypatch.setattr(loans,"now",lambda:at-timedelta(hours=2))
     send(c,"request",amount=100000,days=30,purpose="Fixture",note="Synthetic",accepted_rate_bps=500,accept_rate="confirmed")
+    from test_workspace import write
+    assert write(p,"workspace",mode="member").status_code==200
     send(p,"vote",target=1,choice="approve")
+    assert write(p,"workspace",mode="admin").status_code==200
     monkeypatch.setattr(loans,"now",lambda:at)
     send(p,"decide",target=1,choice="approve")
     return p,c,dict(target=1,member=uid,method="IMPS",amount=100000,day=DAY,ref="123456789012",
@@ -118,7 +121,11 @@ def test_upi_repayment(approved,api):
     page=c.get("/loans").text
     assert "Repay Loan" in page and "fund%40example" in page
     assert "Repay Loan" not in p.get("/loans").text
+    from test_workspace import write
+    assert upload(p,[],loan=1,amount=105000).status_code==403
+    assert write(p,"workspace",mode="member").status_code==200
     assert upload(p,[],loan=1,amount=105000).status_code==409
+    assert write(p,"workspace",mode="admin").status_code==200
     assert upload(c,[],loan=1,amount=105001).status_code==409
     assert upload(c,[],loan=1,amount=105000,utr=data["ref"]).status_code==409
     assert upload(c,[],loan=1,amount=105000).status_code==200

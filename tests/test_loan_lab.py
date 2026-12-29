@@ -5,7 +5,7 @@ from sqlalchemy import select
 from app.db.engine import transaction
 from app.modules.finance import loan_lab,loans,ledger,upi
 from test_identity import api,primary,client,identity,verified,login,post
-from test_workspace import pair
+from test_workspace import pair,write
 from test_finance import send,DAY
 from test_manual_finance import transfer
 from test_upi import PAYEE,APPROVE
@@ -41,11 +41,15 @@ def test_direct_approval(api,monkeypatch):
     with ThreadPoolExecutor(2) as pool:
         results=list(pool.map(lambda _:write(p,"sandbox/direct_approve",**DIRECT).status_code,range(2)))
     assert sorted(results)==[200,409]
+    send(p,"vote",403,**YES)
+    assert write(p,"workspace",mode="member").status_code==200
     send(p,"vote",409,**YES)
+    assert "Cast vote" not in p.get("/voting").text
+    assert write(p,"workspace",mode="admin").status_code==200
     send(p,"decide",409,target=1,choice="reject")
     for viewer in (p,c,voter):
         assert loans.DIRECT in viewer.get("/notifications").text
-    assert "Cast vote" not in p.get("/voting").text
+    assert p.get("/voting").status_code==403
     page=c.get("/loans").text
     assert loans.DIRECT in page and DIRECT["reason"] not in page
     page=p.get("/loans").text
@@ -71,7 +75,9 @@ def test_secondary_direct_and_rejection(api,monkeypatch):
     assert post(p,f"admin/{third}/appoint").status_code==200
     assert login(other,data).status_code==200
     loan_lab.attach(api)
+    assert write(p,"workspace",mode="member").status_code==200
     send(p,"request",**REQUEST)
+    assert write(p,"workspace",mode="admin").status_code==200
     send(p,"direct_approve",409,**DIRECT)
     send(c,"request",**REQUEST)
     send(other,"decide",target=2,choice="reject")
@@ -147,10 +153,16 @@ def test_immediate_repayment(api,monkeypatch,elapsed,partial):
         with transaction(api.state.loan_engine) as db:
             assert loans.outstanding(db,loan=1)==(30000,0)
         assert "Repay Loan" in c.get("/loans").text
+        loan=c.get("/loans").text
+        assert 'max="50000" value="20000"' in loan and "40%" in loan
+        assert "Interest received</dt><dd>"+ledger.money(first) in loan
+        assert "Pending interest</dt><dd>"+ledger.money(0) in loan
         pay(2,30000+625-first)
     else:
         pay(1,50625)
     page=c.get("/loans").text
+    assert 'data-state="Completed"' in page and 'max="50000" value="50000"' in page
+    assert "Interest received</dt><dd>"+ledger.money(625) in page
     assert "Repay Loan" not in page and "Receipt TF-" in page and "Submit Loan Request" in page
     with transaction(api.state.loan_engine) as db:
         assert loans.outstanding(db,loan=1)==(0,0)
@@ -255,6 +267,7 @@ def test_math():
 def test_no_voters(api):
     p=primary(api)
     loan_lab.attach(api)
+    assert write(p,"workspace",mode="member").status_code==200
     send(p,"request",409,**REQUEST)
 
 
@@ -269,11 +282,13 @@ def test_persistence_and_competing_requests(api,tmp_path,monkeypatch):
     with ThreadPoolExecutor(2) as pool:
         results=list(pool.map(lambda _:write(c,"sandbox/request",**REQUEST).status_code,range(2)))
     assert sorted(results)==[200,409]
+    assert write(p,"workspace",mode="member").status_code==200
     send(p,"vote",**YES)
     api.state.loan_engine.dispose()
     loan_lab.attach(api,file)
     assert "100.00%" in p.get("/voting").text
     monkeypatch.setattr(loans,"now",lambda:now)
+    assert write(p,"workspace",mode="admin").status_code==200
     original=loans.balances
     monkeypatch.setattr(loans,"balances",lambda db:dict(available=49999))
     send(p,"decide",409,**YES)
@@ -301,6 +316,8 @@ def test_lab(api,monkeypatch):
     with transaction(api.state.engine) as db:
         monkeypatch.setattr(upi,"APPROVED_RECEIVER",upi.receiver_pin(upi.latest(db)))
     loan_lab.attach(api)
+    send(p,"request",403,**REQUEST)
+    assert write(p,"workspace",mode="member").status_code==200
     application=p.get("/loans").text
     assert "Apply for a Loan" in application and "sandbox loan" not in application.lower()
     assert "Testing mode" in application and "Testing mode" in c.get("/voting").text
@@ -322,6 +339,7 @@ def test_lab(api,monkeypatch):
     send(other,"decide",409,**YES)
     monkeypatch.setattr(loans,"now",lambda:at)
     send(other,"vote",409,**YES)
+    assert write(p,"workspace",mode="admin").status_code==200
     send(p,"decide",409,**YES)
     send(c,"decide",403,**YES)
     send(other,"decide",**YES)
@@ -331,6 +349,8 @@ def test_lab(api,monkeypatch):
                 checked="confirmed",width=1,height=1)
     assert transfer(other,fields).status_code==200
     assert transfer(other,fields).status_code==409
+    assert "Repay Loan" not in p.get("/loans").text
+    assert write(p,"workspace",mode="member").status_code==200
     assert "Repay Loan" in p.get("/loans").text
     def submit(amount,utr):
         body=dict(receiver=1,loan=1,day=ledger.today().isoformat(),width=1,height=1,amount=amount,utr=utr)
@@ -342,7 +362,9 @@ def test_lab(api,monkeypatch):
     assert submit(50001+interest,APPROVE["utr"])==409
     assert submit(20000,APPROVE["utr"])==200
     assert "Loan #1" in other.get("/loans").text
+    assert write(p,"workspace",mode="admin").status_code==200
     send(p,"upi/loans/approve",409,**APPROVE)
+    assert write(p,"workspace",mode="member").status_code==200
     send(other,"upi/loans/approve",**APPROVE,verified_day=str(ledger.today()))
     send(other,"upi/loans/approve",409,**APPROVE)
     assert submit(1,APPROVE["utr"])==409
@@ -355,7 +377,9 @@ def test_lab(api,monkeypatch):
     assert submit(final,"222222222222")==200
     send(other,"upi/loans/approve",**dict(APPROVE,target=2,utr="222222222222",verified_day=str(ledger.today())))
     assert "Closed" in p.get("/loans").text
+    assert write(p,"workspace",mode="admin").status_code==200
     send(p,"loan_rate",percent="6.25")
+    assert write(p,"workspace",mode="member").status_code==200
     send(p,"request",409,**REQUEST)
     send(p,"request",**dict(REQUEST,accepted_rate_bps=625))
     with transaction(api.state.loan_engine) as db:

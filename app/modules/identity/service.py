@@ -75,8 +75,11 @@ def register(db, data):
                 password_hash=encoded, state=VERIFY, created_at=now())
     db.add(user)
     db.flush()
-    if data.age is not None or data.address:
-        db.add(Profile(user_id=user.id, age=data.age, address=data.address))
+    if data.age is not None or data.address or data.gender:
+        db.add(Profile(user_id=user.id, age=data.age, address=data.address, gender=data.gender))
+    if data.gender in ("Female","Other","Prefer not to say"):
+        from app.modules.members.service import FIELDS, Rule
+        db.add_all(Rule(owner=user.id,field=field,audience="private") for field in FIELDS)
     audit(db, "registered", user)
     return issue_code(db, user, "verify")
 
@@ -147,11 +150,27 @@ def consume(db, data, purpose):
     audit(db, purpose, user)
 
 
-def sign_pair(security, row):
+SESSION_DAYS = 30
+
+
+def new_session(db,security,uid,workspace=None):
+    row=LoginSession(user_id=uid, expires_at=now()+timedelta(days=SESSION_DAYS))
+    db.add(row)
+    return sign_pair(security,row,workspace)
+
+
+def renew(db,security,user,row):
+    # The principal and session are already locked by authenticate. Retire the
+    # old session atomically without giving the web account expiry UPDATE rights.
+    row.revoked_at=now()
+    return new_session(db,security,user.id,db.info.get('workspace'))
+
+
+def sign_pair(security, row, workspace=None):
     row.jwt_id = secrets.token_hex(32)
-    refresh = security.sign(row.user_id, row.jwt_id, "refresh", row.expires_at)
+    refresh = security.sign(row.user_id, row.jwt_id, "refresh", row.expires_at, workspace)
     row.refresh_digest = digest(refresh)
-    access = security.sign(row.user_id, row.jwt_id, "access", min(row.expires_at, now() + timedelta(minutes=10)))
+    access = security.sign(row.user_id, row.jwt_id, "access", min(row.expires_at, now() + timedelta(minutes=10)), workspace)
     return access, refresh
 
 
@@ -165,10 +184,10 @@ def login(db, security, data):
         return None
     if user.state != ACTIVE:
         raise Denied(401, LOGIN_ERROR)
-    row = LoginSession(user_id=user.id, expires_at=now() + timedelta(days=7))
-    db.add(row)
+    seat=actual_slot(db,user.id)
+    db.info["choose_workspace"]=bool(seat and seat.is_primary)
     audit(db, "login", user, user.id)
-    return sign_pair(security, row)
+    return new_session(db,security,user.id)
 
 
 def authenticate(db, security, raw, kind="access"):
@@ -181,10 +200,22 @@ def authenticate(db, security, raw, kind="access"):
             or row.expires_at <= now() or (kind == "refresh" and
                 not secrets.compare_digest(row.refresh_digest, digest(raw)))):
         raise Denied(401, "Please sign in again.")
+    db.info['history_session']=(user.id,row.jwt_id)
+    seat=actual_slot(db,user.id)
+    primary=bool(seat and seat.is_primary)
+    db.info["primary_session"]=primary
+    db.info["workspace"]=claims.get("workspace") if primary else None
+    db.info["restricted_actor"]=uid if primary and db.info["workspace"]!="admin" else None
     return user, row
 
 
-def slot_for(db, uid):
+def slot_for(db,uid):
+    if db.info.get("restricted_actor")==uid:
+        return None
+    return actual_slot(db,uid)
+
+
+def actual_slot(db, uid):
     return db.scalar(select(AdminSlot).where(AdminSlot.user_id == uid).with_for_update(read=True))
 
 

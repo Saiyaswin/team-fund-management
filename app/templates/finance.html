@@ -19,15 +19,16 @@
 {% else %}<p class="hint">Testing mode · Simulated transactions only · Enter amounts in paise (₹200 = 20000). No live transfers or lending.</p>{% endif %}
 {% if page=='teampay' %}
 <h2>UPI Payment</h2>
+<template id="cycle-info">{% for m,status in cycle_info.items() %}<span data-key="{{m}}">{{status}}</span>{% endfor %}</template>
 {% include 'upi.html' %}
-{% include 'cash_member.html' %}
+{% if not officer %}{% include 'cash_member.html' %}
 {% if choices %}{% call form('order','Create payment request') %}
 {% if officer %}{{field('member','Member number','number',user.id)}}{% endif %}
 <label>Method<select name="method"><option>BANK_TRANSFER</option>{% if officer %}<option>CASH</option>{% endif %}</select></label>
-{% for r in choices %}<label>#{{r.member}} · {{r.month.strftime('%b %Y')}} · {{money(r.pending)}} due<input type="number" min="0" max="{{r.pending}}" data-obligation="{{r.id}}" placeholder="Paise to allocate"></label>{% endfor %}
+{% for r in choices %}<label {% if not officer %}data-cycle="{{r.month}}"{% endif %}>#{{r.member}} · {{r.month.strftime('%b %Y')}} · {{money(r.pending)}} due<input type="number" min="0" max="{{r.pending}}" data-obligation="{{r.id}}" placeholder="Paise to allocate"></label>{% endfor %}
 <output id="combined">Select months by entering amounts</output>{{field('ref','Unique request reference')}}{% endcall %}
 {% else %}<section>No outstanding months.</section>{% endif %}
-<section><h2>Awaiting verification</h2>{% for o in orders %}<p>Order {{o.id}} · Member #{{o.member}} · {{o.method}} · {{money(o.amount)}} · {{o.created_at}}</p>
+{% endif %}<section><h2>Awaiting verification</h2>{% for o in orders %}<p>Order {{o.id}} · Member #{{o.member}} · {{o.method}} · {{money(o.amount)}} · {{o.created_at}}</p>
 {% for item in o.items %}<small>Obligation {{item.id}} · {{money(item.amount)}}</small>{% endfor %}
 {% if o.method=='UPI' %}<p>Non-payable test intent · {{intent(o)}}</p>{% endif %}
 {% if o.method=='GATEWAY' %}<small>Simulation reference SIM-{{o.id}}</small>{% endif %}
@@ -59,10 +60,9 @@ Member #{{j.member}} · {{j.details.method or j.details.asset or 'Refund'}} · V
 <p>Testing mode · {{money(test_balance.cash)}} simulated cash. Excluded from the fund totals below.</p>
 {% for r in test_cash %}<p>TF-{{r.id}} · Loan #{{r.loan}} · {{r.business_date}} · {{money(r.amount)}} · Administrator #{{r.actor}}</p>{% endfor %}
 </section>{% endif %}
-<div class="tiles">{% for k,v in balance.items() %}<article><small>{{k|replace('_',' ')|title}}</small><strong>{{money(v)}}</strong></article>{% endfor %}</div>
-<section><h2>Transaction history · Debits are positive, credits are negative</h2><div class="scroll"><table><tr><th>ID</th><th>Date</th><th>Event</th><th>Evidence</th><th>Account</th><th>Amount</th><th>Actor</th></tr>
-{% for j,l in lines %}<tr><th>{{j.id}}</th><td>{{j.business_date}}</td><td>{{'Cash to Bank Transfer' if j.kind=='deposit' else j.kind}}</td><td>{{j.evidence}}</td><td>{{l.account}}</td><td>{{money(l.delta)}}</td><td>#{{j.actor}}</td></tr>{% endfor %}</table></div></section>
-<section><h2>Bank reconciliation</h2>{% for e in entries %}<p>#{{e.id}} · {{e.ref}} · {{e.booked_on}} · {{money(e.delta)}} · {{'Matched line '~e.matched if e.matched else 'Unmatched'}} · {{e.notes or ''}}</p>{% else %}No statement entries.{% endfor %}</section>
+<div class="tiles">{% for k,v in balance.items() %}<article><small>{{k|replace('_',' ')|title}}</small><strong>{{money(v|abs)}}</strong>{% if v and k!='available' %}<small>{{'Debit' if v>0 else 'Credit'}}</small>{% endif %}</article>{% endfor %}</div>
+{% include 'fund_statement.html' %}
+<section><h2>Bank reconciliation</h2>{% for e in entries %}<p>#{{e.id}} · {{e.ref}} · {{e.booked_on}} · {{'Credit' if e.delta>0 else 'Debit'}} {{money(e.delta|abs)}} · {{'Matched line '~e.matched if e.matched else 'Unmatched'}} · {{e.notes or ''}}</p>{% else %}No statement entries.{% endfor %}</section>
 {% call form('statement','Add a test statement entry') %}{{payment()}}{{destination_field()}}<label>Direction<select name="side"><option>credit</option><option>debit</option></select></label>{% endcall %}
 {% call form('match','Match bank movement') %}{{field('target','Statement row ID','number')}}{{field('link','Journal ID','number')}}{% endcall %}
 {% call form('investigate','Investigate unmatched row') %}{{field('target','Statement row ID','number')}}{{field('note','Investigation notes')}}{% endcall %}
@@ -82,4 +82,5 @@ Member #{{j.member}} · {{j.details.method or j.details.asset or 'Refund'}} · V
 <p>New agreements accrue simple interest on outstanding principal only. Monthly dates follow the original funding day or the last day of a shorter month. Partial periods use elapsed IST days divided by actual days between anniversaries, rounded half-up to ₹0.01 per period. Interest continues after maturity without penalties or compounding. Older agreements keep their original terms.</p></section>
 {% endif %}
 {% include "loan_workflow.html" %}
+{% if page=='loans' and not slot %}{% include 'loan_archive.html' %}{% endif %}
 {% endif %}{% endif %}

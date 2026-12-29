@@ -1,8 +1,12 @@
 {% if p.due %}
+{% if not personal_loan %}<h3>Principal repayment</h3><p>{{money(p.amount-p.principal)}} of {{money(p.amount)}} repaid</p>
+<progress aria-label="Principal repaid" max="{{p.amount}}" value="{{p.amount-p.principal}}"></progress>{% endif %}
+{% if personal_loan %}</details>{% endif %}
 {% if p.terms.minimum_days %}
 <p class="alert alert-warning"><strong>Even if you repay the loan before completing one week, a minimum of seven days' interest is payable.</strong></p>
 {% if p.terms.sandbox_reset %}<p>Test policy reset · Original terms retained in audit history.</p>{% endif %}
 {% else %}<p>Original loan terms · No seven-day minimum applies to this agreement.</p>{% endif %}
+{% if personal_loan %}<details class="loan-fold"><summary>Interest calculation and payoff</summary>{% endif %}
 <div class="tiles">
 {% if p.principal and p.terms.minimum_days %}
 <article><small>Actual elapsed days</small><strong>{{p.elapsed}}</strong></article>
@@ -21,8 +25,9 @@
 <article><small>Next interest due date</small><strong>{{p.schedule.next_due or '—'}}</strong></article>
 </div>
 {% else %}<p>Original agreement · existing interest and allocation terms apply.</p>{% endif %}
+{% if personal_loan %}</details>{% endif %}
 {% if loan_admin and p.proof %}<a href="/api/v1/sandbox/loans/{{p.proof}}/proof" target="_blank" rel="noopener">View private transfer proof</a>{% endif %}
-{% if lending and p.borrower==user.id and p.principal+p.interest %}
+{% if not officer and lending and p.borrower==user.id and p.principal+p.interest %}
 {% if p.pending %}<p>Repayment awaiting bank verification. Do not pay again.</p>
 {% elif receiver and receiver.live %}
 {% from 'payment_fields.html' import evidence with context %}
@@ -51,9 +56,19 @@
 </form></details>
 {% else %}<p>Repayment QR unavailable until TeamPay has an authorized receiver.</p>{% endif %}
 {% endif %}
+{% if personal_loan %}
+<details class="loan-fold" open><summary>Repayment history ({{p.repayments|length}})</summary>
+{% for j in p.repayments|sort(attribute='business_date',reverse=true) %}
+<div class="loan-payment"><div><strong>{{j.business_date.strftime('%d %b %Y')}}</strong>
+<small>TF-{{j.id}} &middot; {% if j.parent %}Reversal of TF-{{j.parent}}{% else %}{{j.details.mode|default('Repayment')|title}}{% endif %}</small></div>
+<div>{{money(-j.amount if j.parent else j.amount)}}{% if not j.parent %}<small>Principal {{money(j.details.principal)}} &middot; Interest {{money(j.details.interest)}}</small>{% endif %}</div></div>
+{% if j.details.cash_ref %}<small>Simulated cash receipt TF-{{j.id}} &middot; {{j.details.cash_ref}}</small>{% endif %}
+{% else %}<p>No verified repayments yet.</p>{% endfor %}</details>
+{% else %}
 <h4>Repayment history</h4>
 {% for j in p.repayments if j.details.cash_ref %}<p>Simulated cash receipt TF-{{j.id}} · {{money(j.amount)}} · {{j.details.cash_ref}}</p>{% endfor %}
 {% for j in p.repayments %}<p>TF-{{j.id}} · {{j.business_date}} · {% if j.parent %}Reversal of TF-{{j.parent}}{% else %}{{j.details.mode|default('Repayment')|title}} · Principal {{money(j.details.principal)}} · Interest {{money(j.details.interest)}}{% endif %}</p>{% else %}<p>No verified repayments yet.</p>{% endfor %}
+{% endif %}
 {% elif lending and loan_admin and p.decision=='approve' and p.borrower!=user.id %}
 <details class="panel"><summary>Record manual bank disbursement</summary>
 <p>Record only a simulated transfer. Do not transfer real money.</p>

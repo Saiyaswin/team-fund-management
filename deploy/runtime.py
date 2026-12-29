@@ -14,7 +14,7 @@ from app.db.engine import transaction
 SECRETS=Path("/run/secrets")
 ACCOUNTS={"web":"tf_web","scheduler":"tf_worker","migrate":"tf_migrator","bootstrap":"tf_bootstrap"}
 PATCH="8.4.13.1"
-REVISION="0005"
+REVISION="0014"
 
 
 def require(ok):
@@ -96,14 +96,28 @@ def configure_mail():
         os.environ["TEAMFUND_MAIL"]="disabled"
 
 
+def routine_sql():
+    """Rebuild the reviewed single-statement routines without global dump privileges."""
+    from io import StringIO
+    from alembic import command
+    from alembic.config import Config
+    buf=StringIO()
+    command.upgrade(Config("alembic.ini",output_buffer=buf),"0009:"+REVISION,sql=True)
+    routines=re.findall(r"^CREATE PROCEDURE (\w+)([^;]*;)",buf.getvalue(),re.M)
+    require(len(routines)==10 and {name for name,_ in routines}==set(
+        "history_people history_read history_append history_period cycle_eligible overview_read overview_name overview_publish overview_dates overview_champions".split()))
+    return "\n".join("CREATE DEFINER='tf_migrator'@'%' PROCEDURE "+name+body for name,body in routines)
+
+
 def web(engine):
-    from app.main import create_app
+    from app.factory import create_app
     from app.core.config import Settings
     from app.modules.identity.web import install
     from cryptography.fernet import Fernet
     host=public_host()
     key=bytes.fromhex(secret("session_key"))
     require(len(key)>=48)
+    engine.history_evidence=Path("/var/lib/teamfund/evidence")
     engine.archive_cipher=Fernet(secret("archive_key").encode())
     configure_mail()
     app=create_app(Settings(app_env="production"),engine_factory=lambda:engine,
@@ -149,6 +163,9 @@ def worker(engine):
 def main(role):
     if role=="heartbeat":
         require(time.time()-Path("/tmp/heartbeat").stat().st_mtime<150)
+        return
+    if role=="routines":
+        print(routine_sql())
         return
     engine=database(role)
     if role=="web":

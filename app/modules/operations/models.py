@@ -1,5 +1,6 @@
 from datetime import datetime, date
-from sqlalchemy import JSON, LargeBinary, String, UniqueConstraint, Index
+from sqlalchemy.dialects.mysql import BIGINT
+from sqlalchemy import ForeignKey, JSON, LargeBinary, String, UniqueConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, reference, MYSQL
 
@@ -56,3 +57,24 @@ class Imported(Base):
     row_no: Mapped[int]
     fingerprint: Mapped[str]=mapped_column(String(64),unique=True)
     business_key: Mapped[str]=mapped_column(String(64),unique=True)
+
+class HistoricalRecord(Base):
+    __tablename__ = "historical_records"
+    __table_args__ = MYSQL
+    source: Mapped[str] = mapped_column(String(64), unique=True)
+    member: Mapped[int | None] = reference()
+    actor: Mapped[int] = reference()
+    journal: Mapped[int | None] = mapped_column(BIGINT(unsigned=True), ForeignKey("journals.id"), unique=True)
+    created_at: Mapped[datetime]
+    encrypted: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class HistoricalPeriod(Base):
+    __tablename__="historical_periods"
+    __table_args__=MYSQL
+    id=None  # This projection uses its historical source as the primary key.
+    source: Mapped[str]=mapped_column(String(64),ForeignKey("historical_records.source"),primary_key=True)
+    member: Mapped[int]=reference()
+    starts: Mapped[date | None]
+    ends: Mapped[date | None]
+    cancels: Mapped[str | None]=mapped_column(String(64),ForeignKey("historical_periods.source"),unique=True)

@@ -46,7 +46,8 @@ def excel(rows, *, sheet_name="TeamFund"):
     return buf.getvalue()
 
 
-def read_book(raw):
+def read_book(raw, *, width=8):
+    columns="ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:width]
     if len(raw)>512000 or not raw.startswith(b"PK"):
         raise ValueError
     with ZipFile(BytesIO(raw)) as z:
@@ -81,7 +82,7 @@ def read_book(raw):
             values={}
             for cell in row:
                 pos=cell.get("r","")
-                if not re.fullmatch("[A-H][0-9]+",pos) or pos[0] in values:
+                if not re.fullmatch(f"[{columns}][0-9]+",pos) or pos[0] in values:
                     raise ValueError
                 val=cell.findtext(T+"v","")
                 kind=cell.get("t","n")
@@ -95,7 +96,7 @@ def read_book(raw):
                     raise ValueError
                 values[pos[0]]=val.strip()
             if any(values.values()):
-                rows.append([values.get(k,"") for k in "ABCDEFGH"])
+                rows.append([values.get(k,"") for k in columns])
     return rows
 
 

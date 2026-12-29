@@ -42,6 +42,8 @@ def check_items(db,uid,items):
 
 def create(db,user,c,admin):
     uid=c.member or user.id
+    if uid==user.id and db.info.get("primary_session") and db.info.get("workspace")!="member":
+        raise Denied()
     if (uid!=user.id or c.method=="CASH") and not admin:
         raise Denied()
     require(find(db,User,uid).state=="ACTIVE")

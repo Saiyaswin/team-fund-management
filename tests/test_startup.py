@@ -10,7 +10,7 @@ def test_factory_import_does_not_validate_ambient_settings():
     subprocess.run([sys.executable, "-E", "-s", "-c", """
 import os, sys
 os.environ.update(DB_ENABLED='true', DB_PASSWORD='', APP_ENV='development',
-                  DB_HOST='127.0.0.1', DB_PORT='3306', SYNTHETIC_DATA_ONLY='true')
+                  DB_HOST='127.0.0.1', DB_PORT='3307', SYNTHETIC_DATA_ONLY='true')
 from app.factory import create_app
 assert 'app.main' not in sys.modules
 from pydantic import ValidationError
